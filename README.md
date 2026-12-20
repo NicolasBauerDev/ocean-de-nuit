@@ -1,49 +1,50 @@
-# Océan de nuit
+# Ocean at Night
 
-Un mod pour l'app de bureau Claude : il met un océan de nuit animé en arrière-plan des sessions Claude Code. On y voit une lune et son reflet sur l'eau, des étoiles qui scintillent, une étoile filante de temps en temps, des vagues lentes et un petit navire qui tangue avec sa lanterne. Les couleurs de l'app passent en bleu nuit.
+A mod for the Claude desktop app that puts an animated night ocean behind your Claude Code sessions: a moon and its shimmering reflection on the water, twinkling stars, the occasional shooting star, slow rolling waves, and a small ship gently rocking with its lantern lit. The app's colors switch to a deep navy theme to match.
 
-## Installer
+## Install
 
-Dans une session Claude Code, dans un terminal :
+In a Claude Code session, in a terminal:
 
 ```
 /plugin install ocean-de-nuit --marketplace NicolasBauerDev/ocean-de-nuit
 ```
 
-Réponds `y` pour ajouter la source, puis choisis la portée avec Entrée.
+Answer `y` to add the marketplace, then press Enter to pick the scope.
 
-Depuis un terminal, sans ouvrir de session :
+From a terminal, without opening a session:
 
 ```bash
 claude plugin install ocean-de-nuit --marketplace NicolasBauerDev/ocean-de-nuit
 ```
 
-Dans l'app de bureau : clique sur + à côté de la zone de saisie, puis Plugins, Add marketplace avec `NicolasBauerDev/ocean-de-nuit`, puis Add plugin.
+In the desktop app: click + next to the prompt box, then Plugins, Add marketplace with `NicolasBauerDev/ocean-de-nuit`, then Add plugin.
 
-Le fond s'affiche dans l'app de bureau Claude (onglet Code) ; le terminal n'affiche pas d'arrière-plan.
+The background shows in the Claude desktop app (Code tab); the terminal does not draw backgrounds.
 
-## Fichiers
+## Files
 
-- `.claude-plugin/plugin.json` : le nom et la version du mod.
-- `hooks/hooks.json` : indique quel fichier de code charger.
-- `hooks/register.tsx` : le mod lui-même (couleurs, dessin de la scène, animations).
-- `hooks/make-colors.js` : l'outil qui calcule toutes les couleurs de l'app à partir de quelques-unes.
-- `apercu.html` : ouvre-le dans un navigateur pour voir la scène sans lancer Claude.
+- `.claude-plugin/plugin.json`: the mod's name and version.
+- `.claude-plugin/marketplace.json`: lets this repository be installed from directly.
+- `hooks/hooks.json`: tells Claude Code which code file to load.
+- `hooks/register.tsx`: the mod itself (colors, scene drawing, animations).
+- `hooks/make-colors.js`: the helper that builds the app's full color palette from a few colors.
+- `apercu.html`: open it in a browser to preview the scene without launching Claude.
 
-## Modifier le mod
+## Customizing
 
-- Couleurs de l'app : le bloc `makeColors` en haut de `register.tsx`.
-- Scène : la constante `SCENE` (lune, navire, vagues) et son bloc `<style>` (vitesses des animations).
-- Tangage du navire : la règle `@keyframes rock`.
+- App colors: the `makeColors` block at the top of `register.tsx`.
+- Scene: the `SCENE` constant (moon, ship, waves) and its `<style>` block (animation speeds).
+- Ship rocking: the `@keyframes rock` rule.
 
-## Le tester sans l'installer
+## Try it without installing
 
 ```bash
-claude --plugin-dir ~/Documents/mods-claude/ocean-de-nuit
+claude --plugin-dir /path/to/ocean-de-nuit
 ```
 
-Vérifier qu'il est valide :
+Check that it's valid:
 
 ```bash
-claude plugin validate ~/Documents/mods-claude/ocean-de-nuit
+claude plugin validate /path/to/ocean-de-nuit
 ```
