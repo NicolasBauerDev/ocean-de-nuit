@@ -1,0 +1,5 @@
+{
+  "name": "ocean-de-nuit",
+  "owner": { "name": "NicolasBauerDev" },
+  "plugins": [{ "name": "ocean-de-nuit", "source": "./" }]
+}
