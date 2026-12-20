@@ -48,3 +48,7 @@ Check that it's valid:
 ```bash
 claude plugin validate /path/to/ocean-de-nuit
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).

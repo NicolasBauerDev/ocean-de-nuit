@@ -1,1 +1,6 @@
-{ "name": "ocean-de-nuit", "version": "0.1.0", "description": "Un océan de nuit animé en arrière-plan des sessions : lune, étoiles, vagues lentes et un petit navire." }
+{
+  "name": "ocean-de-nuit",
+  "version": "0.1.0",
+  "description": "Un océan de nuit animé en arrière-plan des sessions : lune, étoiles, vagues lentes et un petit navire.",
+  "license": "MIT"
+}
