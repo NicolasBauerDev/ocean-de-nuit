@@ -2,6 +2,17 @@
 
 A mod for the Claude desktop app that puts an animated night ocean behind your Claude Code sessions: a moon and its shimmering reflection on the water, twinkling stars, the occasional shooting star, slow rolling waves, and a small ship gently rocking with its lantern lit. The app's colors switch to a deep navy theme to match.
 
+Every few minutes you sail past an island drifting in from the right (a palm islet, a rocky spire, a wooded hill or a lighthouse), and every couple of minutes something crosses the sky: a lone gull, a V of gulls, a few bats skimming the horizon or an albatross. What shows up, how many, and when, is random.
+
+## Settings
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `islandMinutes` | 5 | Average minutes between two islands (randomized around it). 0 turns islands off. |
+| `flyerMinutes` | 2 | Average minutes between two flights of birds or bats. 0 turns them off. |
+
+Change them in Claude Code's config menu (`/config`) or under `pluginConfigs` in `~/.claude/settings.json`.
+
 ## Install
 
 In a Claude Code session, in a terminal:
@@ -29,13 +40,15 @@ The background shows in the Claude desktop app (Code tab); the terminal does not
 - `hooks/hooks.json`: tells Claude Code which code file to load.
 - `hooks/register.tsx`: the mod itself (colors, scene drawing, animations).
 - `hooks/make-colors.js`: the helper that builds the app's full color palette from a few colors.
-- `apercu.html`: open it in a browser to preview the scene without launching Claude.
+- `apercu.html`: open it in a browser to preview the scene (with an island and a few gulls) without launching Claude.
 
 ## Customizing
 
 - App colors: the `makeColors` block at the top of `register.tsx`.
 - Scene: the `SCENE` constant (moon, ship, waves) and its `<style>` block (animation speeds).
 - Ship rocking: the `@keyframes rock` rule.
+- Islands: the `ISLANDS` list (drawings) and `islandMarkup` (crossing).
+- Flying animals: the `SPECIES` list (drawing, group sizes, speed) and `formation` (how a group is laid out).
 
 ## Try it without installing
 

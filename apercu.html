@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><title>Aperçu océan de nuit</title><style>html,body{margin:0;height:100%;background:#000}svg{display:block;width:100vw;height:100vh}</style></head><body><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<!doctype html><html><head><meta charset="utf-8"><title>Ocean at Night preview</title><style>html,body{margin:0;height:100%;background:#000}svg{display:block;width:100vw;height:100vh}</style></head><body><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
 <stop offset="0" stop-color="#03070f"/>
@@ -54,14 +54,14 @@
 55% { transform: rotate(2.8deg) translateY(0.5px); }
 80% { transform: rotate(-0.5deg) translateY(-1px); }
 }
-.shippos { transform: translate(430px, 604px); }
+.shippos { transform: translate(430px, 615px); }
 @media (max-aspect-ratio: 9/10) {
 .mx, .rx { transform: translateX(-160px); }
-.shippos { transform: translate(590px, 604px); }
+.shippos { transform: translate(590px, 615px); }
 }
 @media (max-aspect-ratio: 3/5) {
 .mx, .rx { transform: translateX(-220px); }
-.shippos { transform: translate(650px, 604px); }
+.shippos { transform: translate(650px, 615px); }
 }
 @media (min-aspect-ratio: 2/1) {
 .mx { transform: translateY(60px); }
@@ -74,6 +74,60 @@
 91% { opacity: 1; }
 95% { opacity: 0; transform: translate(360px, 130px); }
 100% { opacity: 0; transform: translate(360px, 130px); }
+}
+.beacon { animation: beacon 3s ease-in-out infinite alternate; }
+@keyframes beacon { from { opacity: 0.35; } to { opacity: 1; } }
+.flapA, .flapB, .flapC, .batflap, .glide { transform-box: fill-box; transform-origin: 50% 60%; }
+.flapA { animation: flap 0.7s ease-in-out infinite; }
+.flapB { animation: flap 0.75s ease-in-out 0.2s infinite; }
+.flapC { animation: flap 0.65s ease-in-out 0.45s infinite; }
+@keyframes flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-0.5); } }
+.batflap { animation: batflap 0.4s ease-in-out infinite; }
+@keyframes batflap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.3); } }
+.glide { animation: glide 2.6s ease-in-out infinite alternate; }
+@keyframes glide { from { transform: scaleY(1); } to { transform: scaleY(0.55); } }
+.flut1 { animation: flut 1.7s ease-in-out infinite alternate; }
+.flut2 { animation: flut 1.3s ease-in-out 0.4s infinite alternate; }
+.flut3 { animation: flut 1.9s ease-in-out 0.8s infinite alternate; }
+@keyframes flut { from { transform: translate(-6px, -5px); } to { transform: translate(5px, 6px); } }
+.tw0 { animation-delay: 0.00s; }
+.tw1 { animation-delay: -6.00s; }
+.tw2 { animation-delay: -3.00s; }
+.sh0 { animation-delay: 0.00s; }
+.sh1 { animation-delay: -4.50s; }
+.sh2 { animation-delay: -4.00s; }
+.w1 { animation-delay: 0.00s; }
+.w2 { animation-delay: 0.00s; }
+.w3 { animation-delay: 0.00s; }
+.w4 { animation-delay: 0.00s; }
+.bob { animation-delay: 0.00s; }
+.bob2 { animation-delay: -13.00s; }
+.ship { animation-delay: 0.00s; }
+.lamp { animation-delay: 0.00s; }
+.shoot { animation-delay: -22.00s; }
+.beacon { animation-delay: 0.00s; }
+.flapA { animation-delay: 0.00s; }
+.flapB { animation-delay: -0.55s; }
+.flapC { animation-delay: -0.20s; }
+.batflap { animation-delay: 0.00s; }
+.glide { animation-delay: 0.00s; }
+.flut1 { animation-delay: 0.00s; }
+.flut2 { animation-delay: -2.20s; }
+.flut3 { animation-delay: -3.00s; }
+.isle { opacity: 0; animation: isle 120.0s linear -40.00s both; }
+@keyframes isle {
+0% { opacity: 0; transform: translate(1980px, 615px) scale(1.00, 1.00); }
+10% { opacity: 1; }
+90% { opacity: 1; }
+100% { opacity: 0; transform: translate(-380px, 615px) scale(1.00, 1.00); }
+}
+.fly { opacity: 0; animation: fly 33.7s linear -10.12s both; }
+@keyframes fly {
+0% { opacity: 1; transform: translate(1732px, 280px) scale(-1.00, 1.00); }
+25% { transform: translate(1266px, 262px) scale(-1.00, 1.00); }
+50% { transform: translate(800px, 290px) scale(-1.00, 1.00); }
+75% { transform: translate(334px, 268px) scale(-1.00, 1.00); }
+100% { opacity: 1; transform: translate(-132px, 280px) scale(-1.00, 1.00); }
 }
 </style>
 <!-- ciel -->
@@ -89,8 +143,19 @@
 <circle cx="1196" cy="204" r="6" fill="#d9d0b2" opacity="0.45"/>
 <circle cx="1188" cy="172" r="4" fill="#d9d0b2" opacity="0.4"/>
 </g>
+<!-- oiseaux -->
+<g class="fly"><g transform="translate(1 0)"><g class="flapC"><path d="M-16 2 Q-8 -8 0 0 Q8 -8 16 2" fill="none" stroke="#5a6f90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g><g transform="translate(-26 -14)"><g class="flapB"><path d="M-16 2 Q-8 -8 0 0 Q8 -8 16 2" fill="none" stroke="#5a6f90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g><g transform="translate(-28 16)"><g class="flapC"><path d="M-16 2 Q-8 -8 0 0 Q8 -8 16 2" fill="none" stroke="#5a6f90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g><g transform="translate(-58 -24)"><g class="flapA"><path d="M-16 2 Q-8 -8 0 0 Q8 -8 16 2" fill="none" stroke="#5a6f90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g><g transform="translate(-58 31)"><g class="flapC"><path d="M-16 2 Q-8 -8 0 0 Q8 -8 16 2" fill="none" stroke="#5a6f90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>
 <!-- mer -->
 <rect y="600" width="1600" height="400" fill="url(#sea)"/>
+<!-- ile -->
+<g class="isle"><path d="M-80 0 Q-46 -26 0 -28 Q46 -26 80 0 Z" fill="#0a172e" stroke="#223f68" stroke-width="1.2"/>
+<path d="M-9 -26 L9 -26 L6 -96 L-6 -96 Z" fill="#0a172e" stroke="#223f68" stroke-width="1"/>
+<rect x="-8" y="-108" width="16" height="12" fill="#0a172e" stroke="#223f68" stroke-width="1"/>
+<path d="M-10 -108 L0 -118 L10 -108 Z" fill="#0a172e"/>
+<g class="beacon">
+<circle cx="0" cy="-102" r="26" fill="url(#lamp)"/>
+<circle cx="0" cy="-102" r="3.5" fill="#ffd98f"/>
+</g></g>
 <!-- navire au loin -->
 <g class="shippos">
 <g class="ship">
