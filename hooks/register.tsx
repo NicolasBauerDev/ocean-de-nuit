@@ -75,10 +75,22 @@ const WAVE2 = wave(665, 8, 320)
 const WAVE3 = wave(760, 14, 480)
 const WAVE4 = wave(880, 22, 640)
 
+// La course du boulet : il part du flanc (70, -10), monte en cloche et retombe en (300, -12).
+const BALL_KEYFRAMES = `@keyframes ball {
+${Array.from({ length: 11 }, (_, i) => {
+  const t = i / 10
+  const x = 230 * t
+  const y = -2 * t - 240 * t * (1 - t)
+  const opacity = i === 0 || i === 10 ? 0 : 1
+  return `${i * 10}% { opacity: ${opacity}; transform: translate(${x.toFixed(1)}px, ${y.toFixed(1)}px); }`
+}).join('\n')}
+}`
+
 // Ce que la scène reçoit en plus de son décor fixe, chaque partie à sa place.
 type Parts = {
   island: string // l'île qui passe
   sky: string // les oiseaux, les étoiles filantes
+  shipIn: string // ce qui tangue avec le navire (la lanterne qui monte au mât)
   shipFx: string // ce qui bouge avec le navire (fumée du canon)
   shipSea: string // ce qui part du navire sur l'eau (gerbe du boulet)
   front: string // devant tout (le dauphin)
@@ -225,6 +237,42 @@ function sceneMarkup(extraStyle: string, parts: Parts): string {
 100% { opacity: 0; transform: translate(100px, 12px) rotate(55deg); }
 }
 @keyframes loopy { to { transform: rotate(-360deg); } }
+${BALL_KEYFRAMES}
+@keyframes climb {
+0% { opacity: 0; transform: translate(0px, 0px); }
+6% { opacity: 1; }
+28% { transform: translate(0px, -68px); }
+80% { transform: translate(0px, -68px); }
+96% { opacity: 1; transform: translate(0px, 0px); }
+100% { opacity: 0; transform: translate(0px, 0px); }
+}
+@keyframes blink3 { 0%, 30% { opacity: 1; } 36% { opacity: 0.15; } 44% { opacity: 1; } 50% { opacity: 0.15; } 58% { opacity: 1; } 64% { opacity: 0.15; } 72%, 100% { opacity: 1; } }
+@keyframes heel {
+0% { transform: rotate(0deg) translateX(0px); }
+18% { transform: rotate(-3deg) translateX(-10px); }
+50% { transform: rotate(-4deg) translateX(-30px); }
+80% { transform: rotate(-1.5deg) translateX(-14px); }
+100% { transform: rotate(0deg) translateX(0px); }
+}
+.sail, .flag { transform-box: fill-box; }
+.sail { transform-origin: 50% 50%; }
+.flag { transform-origin: 0% 50%; }
+@keyframes swell { 0% { transform: scale(1, 1); } 20% { transform: scale(1.14, 1.05); } 70% { transform: scale(1.1, 1.04); } 100% { transform: scale(1, 1); } }
+@keyframes flagflap { from { transform: scale(1, 1) skewY(0deg); } to { transform: scale(0.7, 1) skewY(10deg); } }
+@keyframes whaleback {
+0% { opacity: 1; transform: translate(0px, 30px); }
+18% { opacity: 1; transform: translate(0px, 0px); }
+42% { opacity: 1; transform: translate(10px, 0px); }
+60% { opacity: 1; transform: translate(30px, 32px); }
+100% { opacity: 0; transform: translate(30px, 32px); }
+}
+@keyframes fluke {
+0%, 55% { opacity: 1; transform: translate(0px, 40px) rotate(0deg); }
+68% { opacity: 1; transform: translate(0px, 0px) rotate(-4deg); }
+80% { opacity: 1; transform: translate(2px, 0px) rotate(3deg); }
+94% { opacity: 1; transform: translate(6px, 40px) rotate(0deg); }
+100% { opacity: 0; transform: translate(6px, 40px) rotate(0deg); }
+}
 ${extraStyle}
 </style>
 <!-- ciel -->
@@ -256,14 +304,15 @@ ${parts.shipSea}
 <rect x="-2" y="-92" width="3" height="78" fill="#040a16"/>
 <rect x="-34" y="-70" width="2.5" height="56" fill="#040a16"/>
 <rect x="28" y="-62" width="2.5" height="48" fill="#040a16"/>
-<path d="M-24 -86 Q-4 -76 -24 -54 L22 -54 Q30 -72 22 -86 Z" fill="#060e1d"/>
-<path d="M-52 -64 Q-36 -56 -52 -40 L-14 -40 Q-8 -54 -14 -64 Z" fill="#060e1d"/>
-<path d="M12 -56 Q26 -48 12 -34 L46 -34 Q52 -46 46 -56 Z" fill="#060e1d"/>
-<path d="M0 -92 L18 -88 L0 -84 Z" fill="#060e1d"/>
+<path class="sail" d="M-24 -86 Q-4 -76 -24 -54 L22 -54 Q30 -72 22 -86 Z" fill="#060e1d"/>
+<path class="sail" d="M-52 -64 Q-36 -56 -52 -40 L-14 -40 Q-8 -54 -14 -64 Z" fill="#060e1d"/>
+<path class="sail" d="M12 -56 Q26 -48 12 -34 L46 -34 Q52 -46 46 -56 Z" fill="#060e1d"/>
+<path class="flag" d="M0 -92 L18 -88 L0 -84 Z" fill="#060e1d"/>
 <g class="lamp">
 <circle cx="54" cy="-20" r="14" fill="url(#lamp)"/>
 <circle cx="54" cy="-20" r="2.2" fill="#ffd98f"/>
 </g>
+${parts.shipIn}
 </g>
 ${parts.shipFx}
 </g>
@@ -591,7 +640,10 @@ ${loop}
 
 // --- Les effets quand on clique ---
 
-type EffectKind = 'cannon' | 'shower' | 'dolphin' | 'palm' | 'crash' | 'flock' | 'beam'
+type EffectKind = 'cannon' | 'signal' | 'gust' | 'whale' | 'shower' | 'dolphin' | 'palm' | 'crash' | 'flock' | 'beam'
+
+// Ce que fait le navire quand on clique dessus : une de ces réactions, tirée au sort.
+const SHIP_KINDS: readonly EffectKind[] = ['cannon', 'signal', 'gust', 'whale']
 
 type Effect = {
   id: number
@@ -605,7 +657,7 @@ type Effect = {
 }
 
 const EFFECT_MS: Record<EffectKind, number> = {
-  cannon: 4600, shower: 6000, dolphin: 3400, palm: 5000, crash: 3200, flock: 6400, beam: 7000,
+  cannon: 4600, signal: 6800, gust: 6000, whale: 7500, shower: 6000, dolphin: 3400, palm: 5000, crash: 3200, flock: 6400, beam: 7000,
 }
 
 // Une animation qui part au début de l'effet, reprise là où elle en est.
@@ -620,10 +672,10 @@ function splash(x: number, y: number, since: number, delay: number, color = '#8e
     + drop('dropA', 2.4) + drop('dropB', 2) + drop('dropC', 2.6) + drop('dropD', 1.8)
 }
 
-type EffectParts = { shipFx: string; shipSea: string; sky: string; front: string; isle: string; style: string }
+type EffectParts = { shipIn: string; shipFx: string; shipSea: string; sky: string; front: string; isle: string; style: string }
 
 function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
-  const out: EffectParts = { shipFx: '', shipSea: '', sky: '', front: '', isle: '', style: '' }
+  const out: EffectParts = { shipIn: '', shipFx: '', shipSea: '', sky: '', front: '', isle: '', style: '' }
   for (const fx of effects) {
     const since = (now - fx.startedAt) / 1000
     if (fx.kind === 'cannon') {
@@ -634,8 +686,35 @@ function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
         + `<circle class="pop" cx="72" cy="-10" r="9" fill="#5d6a82" opacity="0" style="${anim('puff0', 3.2, since, 0.05)}"/>`
         + `<circle class="pop" cx="74" cy="-8" r="7" fill="#56627a" opacity="0" style="${anim('puff1', 3, since, 0.12)}"/>`
         + `<circle class="pop" cx="70" cy="-12" r="8" fill="#4e5a72" opacity="0" style="${anim('puff2', 3.4, since, 0.2)}"/>`
+      // Le boulet, gris clair pour qu'on le voie voler sur le ciel de nuit.
+      out.shipSea += `<g transform="translate(70 -10)"><g opacity="0" style="${anim('ball', 1.05, since, 0.05, 'linear')}">`
+        + `<circle r="7" fill="url(#lamp)" opacity="0.6"/><circle r="3.2" fill="#b8c6dc"/></g></g>`
       out.shipSea += `<rect class="rise" x="297" y="-48" width="6" height="36" rx="3" fill="#8ea3c2" opacity="0" style="${anim('column', 1.6, since, 1.1)}"/>`
         + splash(300, -12, since, 1.1) // au-dessus de la première vague, pour qu'on la voie
+    } else if (fx.kind === 'signal') {
+      // Signal : une lanterne monte en haut du grand mât, clignote lentement trois fois, puis redescend.
+      out.shipIn += `<g transform="translate(-0.5 -18)"><g opacity="0" style="${anim('climb', 6.6, since, 0, 'ease-in-out')}">`
+        + `<g style="${anim('blink3', 6.6, since, 0, 'ease-in-out')}">`
+        + `<circle r="16" fill="url(#lamp)"/><circle r="2.6" fill="#ffd98f"/></g></g></g>`
+    } else if (fx.kind === 'gust') {
+      // Coup de vent : les voiles se gonflent, le pavillon claque, le navire gîte et file un peu, puis tout se calme.
+      out.style += `.kick { ${anim('heel', 5.8, since, 0, 'ease-in-out')} }\n`
+        + `.sail { ${anim('swell', 5.4, since, 0, 'ease-in-out')} }\n`
+        + `.flag { animation: flagflap 0.4s ease-in-out ${(-since).toFixed(2)}s 12 alternate both; }\n`
+      out.shipFx += [-80, -55, -30].map((y, i) =>
+        `<line x1="90" y1="${y}" x2="150" y2="${y}" stroke="#5a6f90" stroke-width="1.5" stroke-linecap="round" opacity="0" style="${anim('wind', 1.6, since, i * 0.45, 'linear')}"/>`).join('')
+    } else if (fx.kind === 'whale') {
+      // Une baleine fait surface près du navire, souffle, replonge et montre sa queue.
+      // Le souffle : un jet qui monte, puis des gouttes qui retombent de chaque côté.
+      const spray = `<rect class="rise" x="-26" y="-53" width="4" height="36" rx="2" fill="#8ea3c2" opacity="0" style="${anim('column', 1.8, since, 1.4)}"/>`
+        + ['dropA', 'dropB', 'dropC', 'dropD', 'dropA', 'dropB'].map((drop, i) =>
+          `<circle cx="-24" cy="-49" r="2.2" fill="#8ea3c2" opacity="0" style="${anim(drop, 1.1, since, 1.6 + i * 0.15)}"/>`).join('')
+      out.shipSea += `<g transform="translate(175 0) scale(0.75)">`
+        + `<clipPath id="whaleclip"><rect x="-200" y="-300" width="400" height="302"/></clipPath>`
+        + `<g clip-path="url(#whaleclip)">`
+        + `<g opacity="0" style="${anim('whaleback', 7, since, 0, 'ease-in-out')}"><path d="M-84 2 Q-64 -14 -24 -17 Q8 -18 30 -12 L40 -22 L44 -10 Q60 -6 72 2 Z" fill="#050b17" stroke="#2e4c78" stroke-width="1.2"/></g>`
+        + `<g transform="translate(78 0)"><g opacity="0" style="${anim('fluke', 7, since, 0, 'ease-in-out')}"><path d="M0 4 L-3 -14 Q-20 -30 -34 -24 Q-16 -20 -1 -10 L1 -10 Q16 -20 34 -24 Q20 -30 3 -14 Z" fill="#050b17" stroke="#2e4c78" stroke-width="1.2"/></g></g>`
+        + `</g>${spray}${splash(80, -12, since, 6.4, '#6f86a8')}</g>`
     } else if (fx.kind === 'shower') {
       // Pluie d'étoiles filantes.
       fx.seeds.forEach((seed, i) => {
@@ -752,6 +831,7 @@ export const register: Register = (on, options) => {
   let effects: Effect[] = []
   let nextEffectId = 1
   let lastClickAt = 0
+  let lastShipKind: EffectKind | undefined
 
   on('session.start', async ($, e, next) => {
     // Pendant la mise au point : la ligne qui empêcherait l'app de peindre les couleurs.
@@ -822,6 +902,7 @@ export const register: Register = (on, options) => {
       const source = sceneMarkup(`${resumeStyle(now / 1000)}\n${isle.style}\n${sky.style}\n${fx.style}`, {
         island: isle.svg,
         sky: sky.svg + fx.sky,
+        shipIn: fx.shipIn,
         shipFx: fx.shipFx,
         shipSea: fx.shipSea,
         front: fx.front,
@@ -881,7 +962,17 @@ export const register: Register = (on, options) => {
     } else if (hit === 'moon') {
       start('shower')
     } else if (hit === 'ship') {
-      start('cannon')
+      // Tant qu'une réaction joue, un nouveau clic sur le navire attend qu'elle finisse
+      // (la couper ferait sauter le navire d'un coup à sa place de départ).
+      if (effects.some(f => SHIP_KINDS.includes(f.kind) && now - f.startedAt < f.durationMs)) {
+        return next(e)
+      }
+      // Une réaction au hasard, jamais deux fois la même de suite.
+      const choices = SHIP_KINDS.filter(kind => kind !== lastShipKind)
+      const kind = choices[Math.floor(random() * choices.length)] ?? 'cannon'
+      lastShipKind = kind
+      effects = effects.filter(f => !SHIP_KINDS.includes(f.kind))
+      start(kind)
     } else if (hit === 'island' && island !== undefined) {
       const kinds: readonly EffectKind[] = ['palm', 'crash', 'flock', 'beam']
       start(kinds[island.kind] ?? 'crash')
