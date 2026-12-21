@@ -86,6 +86,20 @@ ${Array.from({ length: 11 }, (_, i) => {
 }).join('\n')}
 }`
 
+// Le saut du dauphin : il part sous l'eau, sort en cloche et replonge plus loin.
+// Beaucoup de points pour une courbe sans cassure ; le corps suit toujours la pente de sa course.
+const LEAP_STEPS = 24
+const LEAP_KEYFRAMES = `@keyframes leap {
+${Array.from({ length: LEAP_STEPS + 1 }, (_, i) => {
+  const t = i / LEAP_STEPS
+  const x = -140 + 280 * t
+  const y = 70 - 712 * t * (1 - t) // sommet à -108
+  const angle = Math.atan2(-712 * (1 - 2 * t), 280) * 180 / Math.PI
+  const opacity = i === 0 || i === LEAP_STEPS ? 0 : 1
+  return `${(100 * t).toFixed(2)}% { opacity: ${opacity}; transform: translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${angle.toFixed(1)}deg); }`
+}).join('\n')}
+}`
+
 // Ce que la scène reçoit en plus de son décor fixe, chaque partie à sa place.
 type Parts = {
   island: string // l'île qui passe
@@ -226,15 +240,7 @@ function sceneMarkup(extraStyle: string, parts: Parts): string {
 @keyframes sweepL { 0% { opacity: 0; } 15% { opacity: 1; } 32% { opacity: 0; } 62% { opacity: 1; } 79% { opacity: 0; } 100% { opacity: 0; } }
 @keyframes sweepR { 0% { opacity: 0; } 30% { opacity: 0; } 46% { opacity: 1; } 62% { opacity: 0; } 92% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes takeoff { 0% { opacity: 0; transform: translate(0px, 0px); } 10% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-260px, -300px); } }
-@keyframes leap {
-0% { opacity: 0; transform: translate(-100px, 12px) rotate(-55deg); }
-8% { opacity: 1; }
-25% { transform: translate(-50px, -80px) rotate(-30deg); }
-50% { transform: translate(0px, -108px) rotate(0deg); }
-75% { transform: translate(50px, -80px) rotate(30deg); }
-92% { opacity: 1; }
-100% { opacity: 0; transform: translate(100px, 12px) rotate(55deg); }
-}
+${LEAP_KEYFRAMES}
 @keyframes loopy { to { transform: rotate(-360deg); } }
 ${BALL_KEYFRAMES}
 @keyframes heel {
@@ -646,7 +652,7 @@ type Effect = {
 }
 
 const EFFECT_MS: Record<EffectKind, number> = {
-  cannon: 4600, gust: 6000, whale: 7500, shower: 6000, dolphin: 3400, palm: 5000, crash: 3200, flock: 6400, beam: 7000,
+  cannon: 4600, gust: 6000, whale: 7500, shower: 6000, dolphin: 3600, palm: 5000, crash: 3200, flock: 6400, beam: 7000,
 }
 
 // Une animation qui part au début de l'effet, reprise là où elle en est.
@@ -707,12 +713,15 @@ function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
         out.sky += `<line x1="${x.toFixed(0)}" y1="${y.toFixed(0)}" x2="${(x + 90).toFixed(0)}" y2="${(y + 33).toFixed(0)}" stroke="url(#trail)" stroke-width="2" stroke-linecap="round" opacity="0" style="${anim('streak', 1.2, since, i * 0.6 + seed * 0.3, 'linear')}"/>`
       })
     } else if (fx.kind === 'dolphin') {
-      // Un dauphin saute là où on a cliqué, avec une gerbe en sortant et en retombant.
+      // Un dauphin saute là où on a cliqué : il sort de l'eau, fait sa cloche et replonge,
+      // avec une gerbe là où il perce la surface (ce qui est sous la surface est caché).
       const flip = fx.flip ? ' scale(-1 1)' : ''
       out.front += `<g transform="translate(${fx.x.toFixed(0)} ${fx.y.toFixed(0)})${flip}">`
-        + `<g opacity="0" style="${anim('leap', 2.3, since, 0.1, 'linear')}">`
+        + `<clipPath id="dolphinclip${fx.id}"><rect x="-400" y="-400" width="800" height="408"/></clipPath>`
+        + `<g clip-path="url(#dolphinclip${fx.id})">`
+        + `<g opacity="0" style="${anim('leap', 2.4, since, 0.1, 'linear')}">`
         + `<path d="M-36 2 Q-18 -14 10 -12 Q26 -10 38 -1 Q26 3 12 4 Q-8 8 -30 6 L-42 14 L-40 3 L-48 -6 Z M-2 -12 L6 -24 L12 -11 Z" fill="#1a3054" stroke="#5a7aa8" stroke-width="1.2"/>`
-        + `</g>${splash(-100, 6, since, 0, '#6f86a8')}${splash(100, 6, since, 2.2, '#6f86a8')}</g>`
+        + `</g></g>${splash(-108, 6, since, 0.25, '#6f86a8')}${splash(108, 6, since, 2.2, '#6f86a8')}</g>`
     } else if (fx.kind === 'palm') {
       // Coup de vent : les palmiers ploient, des traits de vent passent.
       out.style += `.palms { transform-box: fill-box; transform-origin: 50% 100%; ${anim('sway', 5, since, 0, 'ease-in-out')} }\n`
