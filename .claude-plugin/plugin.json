@@ -1,6 +1,6 @@
 {
   "name": "ocean-de-nuit",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Un océan de nuit animé en arrière-plan des sessions : lune, étoiles, vagues lentes, un petit navire, des îles et des oiseaux qui passent au hasard.",
   "license": "MIT",
   "userConfig": {

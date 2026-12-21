@@ -90,7 +90,6 @@ ${Array.from({ length: 11 }, (_, i) => {
 type Parts = {
   island: string // l'île qui passe
   sky: string // les oiseaux, les étoiles filantes
-  shipIn: string // ce qui tangue avec le navire (la lanterne qui monte au mât)
   shipFx: string // ce qui bouge avec le navire (fumée du canon)
   shipSea: string // ce qui part du navire sur l'eau (gerbe du boulet)
   front: string // devant tout (le dauphin)
@@ -238,15 +237,6 @@ function sceneMarkup(extraStyle: string, parts: Parts): string {
 }
 @keyframes loopy { to { transform: rotate(-360deg); } }
 ${BALL_KEYFRAMES}
-@keyframes climb {
-0% { opacity: 0; transform: translate(0px, 0px); }
-6% { opacity: 1; }
-28% { transform: translate(0px, -68px); }
-80% { transform: translate(0px, -68px); }
-96% { opacity: 1; transform: translate(0px, 0px); }
-100% { opacity: 0; transform: translate(0px, 0px); }
-}
-@keyframes blink3 { 0%, 30% { opacity: 1; } 36% { opacity: 0.15; } 44% { opacity: 1; } 50% { opacity: 0.15; } 58% { opacity: 1; } 64% { opacity: 0.15; } 72%, 100% { opacity: 1; } }
 @keyframes heel {
 0% { transform: rotate(0deg) translateX(0px); }
 18% { transform: rotate(-3deg) translateX(-10px); }
@@ -312,7 +302,6 @@ ${parts.shipSea}
 <circle cx="54" cy="-20" r="14" fill="url(#lamp)"/>
 <circle cx="54" cy="-20" r="2.2" fill="#ffd98f"/>
 </g>
-${parts.shipIn}
 </g>
 ${parts.shipFx}
 </g>
@@ -640,10 +629,10 @@ ${loop}
 
 // --- Les effets quand on clique ---
 
-type EffectKind = 'cannon' | 'signal' | 'gust' | 'whale' | 'shower' | 'dolphin' | 'palm' | 'crash' | 'flock' | 'beam'
+type EffectKind = 'cannon' | 'gust' | 'whale' | 'shower' | 'dolphin' | 'palm' | 'crash' | 'flock' | 'beam'
 
 // Ce que fait le navire quand on clique dessus : une de ces réactions, tirée au sort.
-const SHIP_KINDS: readonly EffectKind[] = ['cannon', 'signal', 'gust', 'whale']
+const SHIP_KINDS: readonly EffectKind[] = ['cannon', 'gust', 'whale']
 
 type Effect = {
   id: number
@@ -657,7 +646,7 @@ type Effect = {
 }
 
 const EFFECT_MS: Record<EffectKind, number> = {
-  cannon: 4600, signal: 6800, gust: 6000, whale: 7500, shower: 6000, dolphin: 3400, palm: 5000, crash: 3200, flock: 6400, beam: 7000,
+  cannon: 4600, gust: 6000, whale: 7500, shower: 6000, dolphin: 3400, palm: 5000, crash: 3200, flock: 6400, beam: 7000,
 }
 
 // Une animation qui part au début de l'effet, reprise là où elle en est.
@@ -672,10 +661,10 @@ function splash(x: number, y: number, since: number, delay: number, color = '#8e
     + drop('dropA', 2.4) + drop('dropB', 2) + drop('dropC', 2.6) + drop('dropD', 1.8)
 }
 
-type EffectParts = { shipIn: string; shipFx: string; shipSea: string; sky: string; front: string; isle: string; style: string }
+type EffectParts = { shipFx: string; shipSea: string; sky: string; front: string; isle: string; style: string }
 
 function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
-  const out: EffectParts = { shipIn: '', shipFx: '', shipSea: '', sky: '', front: '', isle: '', style: '' }
+  const out: EffectParts = { shipFx: '', shipSea: '', sky: '', front: '', isle: '', style: '' }
   for (const fx of effects) {
     const since = (now - fx.startedAt) / 1000
     if (fx.kind === 'cannon') {
@@ -691,11 +680,6 @@ function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
         + `<circle r="7" fill="url(#lamp)" opacity="0.6"/><circle r="3.2" fill="#b8c6dc"/></g></g>`
       out.shipSea += `<rect class="rise" x="297" y="-48" width="6" height="36" rx="3" fill="#8ea3c2" opacity="0" style="${anim('column', 1.6, since, 1.1)}"/>`
         + splash(300, -12, since, 1.1) // au-dessus de la première vague, pour qu'on la voie
-    } else if (fx.kind === 'signal') {
-      // Signal : une lanterne monte en haut du grand mât, clignote lentement trois fois, puis redescend.
-      out.shipIn += `<g transform="translate(-0.5 -18)"><g opacity="0" style="${anim('climb', 6.6, since, 0, 'ease-in-out')}">`
-        + `<g style="${anim('blink3', 6.6, since, 0, 'ease-in-out')}">`
-        + `<circle r="16" fill="url(#lamp)"/><circle r="2.6" fill="#ffd98f"/></g></g></g>`
     } else if (fx.kind === 'gust') {
       // Coup de vent : les voiles se gonflent, le pavillon claque, le navire gîte et file un peu, puis tout se calme.
       out.style += `.kick { ${anim('heel', 5.8, since, 0, 'ease-in-out')} }\n`
@@ -902,7 +886,6 @@ export const register: Register = (on, options) => {
       const source = sceneMarkup(`${resumeStyle(now / 1000)}\n${isle.style}\n${sky.style}\n${fx.style}`, {
         island: isle.svg,
         sky: sky.svg + fx.sky,
-        shipIn: fx.shipIn,
         shipFx: fx.shipFx,
         shipSea: fx.shipSea,
         front: fx.front,
