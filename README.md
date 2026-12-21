@@ -4,6 +4,8 @@ A mod for the Claude desktop app that puts an animated night ocean behind your C
 
 Every few minutes you sail past an island drifting in from the right (a palm islet, a rocky spire, a wooded hill or a lighthouse), and every couple of minutes something crosses the sky: a lone gull, a V of gulls, a few bats skimming the horizon or an albatross. What shows up, how many, and when, is random.
 
+The scene is clickable (desktop and mobile apps): click the ship to fire its cannon, the moon for a shower of shooting stars, the sea for a leaping dolphin, a bird to scare it off, and a passing island for its own surprise.
+
 ## Settings
 
 | Setting | Default | What it does |

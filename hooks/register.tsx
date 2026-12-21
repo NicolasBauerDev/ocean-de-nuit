@@ -75,9 +75,17 @@ const WAVE2 = wave(665, 8, 320)
 const WAVE3 = wave(760, 14, 480)
 const WAVE4 = wave(880, 22, 640)
 
-// La scène entière : `extraStyle` reprend les animations là où elles en sont,
-// `island` dessine l'île qui passe et `sky` les oiseaux qui volent (ou rien).
-function sceneMarkup(extraStyle: string, island: string, sky: string): string {
+// Ce que la scène reçoit en plus de son décor fixe, chaque partie à sa place.
+type Parts = {
+  island: string // l'île qui passe
+  sky: string // les oiseaux, les étoiles filantes
+  shipFx: string // ce qui bouge avec le navire (fumée du canon)
+  shipSea: string // ce qui part du navire sur l'eau (gerbe du boulet)
+  front: string // devant tout (le dauphin)
+}
+
+// La scène entière : `extraStyle` reprend les animations là où elles en sont.
+function sceneMarkup(extraStyle: string, parts: Parts): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
@@ -101,6 +109,14 @@ function sceneMarkup(extraStyle: string, island: string, sky: string): string {
 <stop offset="0" stop-color="#7896c8" stop-opacity="0"/>
 <stop offset="0.5" stop-color="#7896c8" stop-opacity="0.1"/>
 <stop offset="1" stop-color="#7896c8" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="beamL" x1="1" y1="0" x2="0" y2="0">
+<stop offset="0" stop-color="#ffe6a8" stop-opacity="0.22"/>
+<stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="beamR" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0" stop-color="#ffe6a8" stop-opacity="0.22"/>
+<stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/>
 </linearGradient>
 <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0">
 <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
@@ -170,6 +186,45 @@ function sceneMarkup(extraStyle: string, island: string, sky: string): string {
 .flut2 { animation: flut 1.3s ease-in-out 0.4s infinite alternate; }
 .flut3 { animation: flut 1.9s ease-in-out 0.8s infinite alternate; }
 @keyframes flut { from { transform: translate(-6px, -5px); } to { transform: translate(5px, 6px); } }
+.kick { transform-origin: 0px 0px; }
+.pop { transform-box: fill-box; transform-origin: 50% 50%; }
+.rise { transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes kick {
+0% { transform: rotate(0deg); }
+7% { transform: rotate(-8deg) translateX(-5px); }
+24% { transform: rotate(6deg); }
+42% { transform: rotate(-4deg); }
+60% { transform: rotate(2.5deg); }
+80% { transform: rotate(-1deg); }
+100% { transform: rotate(0deg); }
+}
+@keyframes cflash { 0% { opacity: 0; transform: scale(0.3); } 5% { opacity: 1; transform: scale(1); } 16% { opacity: 0; transform: scale(1.7); } 100% { opacity: 0; } }
+@keyframes flare { 0% { opacity: 0; } 6% { opacity: 1; } 60% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes puff0 { 0% { opacity: 0; } 4% { opacity: 0.75; transform: translate(0px, 0px) scale(0.4); } 100% { opacity: 0; transform: translate(46px, -34px) scale(2.6); } }
+@keyframes puff1 { 0% { opacity: 0; } 6% { opacity: 0.6; transform: translate(0px, 0px) scale(0.4); } 100% { opacity: 0; transform: translate(70px, -20px) scale(2.2); } }
+@keyframes puff2 { 0% { opacity: 0; } 8% { opacity: 0.5; transform: translate(0px, 0px) scale(0.3); } 100% { opacity: 0; transform: translate(30px, -52px) scale(3); } }
+@keyframes column { 0% { opacity: 0; transform: scaleY(0); } 10% { opacity: 0.8; transform: scaleY(1); } 45% { opacity: 0.4; transform: scaleY(0.5); } 60% { opacity: 0; transform: scaleY(0.1); } 100% { opacity: 0; } }
+@keyframes dropA { 0% { opacity: 0; transform: translate(0px, 0px); } 10% { opacity: 0.8; } 45% { transform: translate(-14px, -30px); } 100% { opacity: 0; transform: translate(-24px, 6px); } }
+@keyframes dropB { 0% { opacity: 0; transform: translate(0px, 0px); } 10% { opacity: 0.8; } 45% { transform: translate(12px, -38px); } 100% { opacity: 0; transform: translate(22px, 6px); } }
+@keyframes dropC { 0% { opacity: 0; transform: translate(0px, 0px); } 10% { opacity: 0.7; } 45% { transform: translate(-5px, -46px); } 100% { opacity: 0; transform: translate(-8px, 4px); } }
+@keyframes dropD { 0% { opacity: 0; transform: translate(0px, 0px); } 10% { opacity: 0.7; } 45% { transform: translate(6px, -24px); } 100% { opacity: 0; transform: translate(30px, 8px); } }
+@keyframes ring { 0% { opacity: 0; transform: scale(0.2); } 15% { opacity: 0.6; } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes streak { 0% { opacity: 0; transform: translate(0px, 0px); } 8% { opacity: 1; } 100% { opacity: 0; transform: translate(300px, 110px); } }
+@keyframes sway { 0% { transform: skewX(0deg); } 12% { transform: skewX(-16deg); } 30% { transform: skewX(11deg); } 48% { transform: skewX(-7deg); } 66% { transform: skewX(4deg); } 84% { transform: skewX(-2deg); } 100% { transform: skewX(0deg); } }
+@keyframes wind { 0% { opacity: 0; transform: translate(170px, 0px); } 20% { opacity: 0.5; } 100% { opacity: 0; transform: translate(-210px, 0px); } }
+@keyframes sweepL { 0% { opacity: 0; } 15% { opacity: 1; } 32% { opacity: 0; } 62% { opacity: 1; } 79% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes sweepR { 0% { opacity: 0; } 30% { opacity: 0; } 46% { opacity: 1; } 62% { opacity: 0; } 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes takeoff { 0% { opacity: 0; transform: translate(0px, 0px); } 10% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-260px, -300px); } }
+@keyframes leap {
+0% { opacity: 0; transform: translate(-100px, 12px) rotate(-55deg); }
+8% { opacity: 1; }
+25% { transform: translate(-50px, -80px) rotate(-30deg); }
+50% { transform: translate(0px, -108px) rotate(0deg); }
+75% { transform: translate(50px, -80px) rotate(30deg); }
+92% { opacity: 1; }
+100% { opacity: 0; transform: translate(100px, 12px) rotate(55deg); }
+}
+@keyframes loopy { to { transform: rotate(-360deg); } }
 ${extraStyle}
 </style>
 <!-- ciel -->
@@ -186,13 +241,15 @@ ${extraStyle}
 <circle cx="1188" cy="172" r="4" fill="#d9d0b2" opacity="0.4"/>
 </g>
 <!-- oiseaux -->
-${sky}
+${parts.sky}
 <!-- mer -->
 <rect y="600" width="1600" height="400" fill="url(#sea)"/>
 <!-- ile -->
-${island}
+${parts.island}
 <!-- navire au loin -->
 <g class="shippos">
+${parts.shipSea}
+<g class="kick">
 <g class="ship">
 <path d="M-62 -14 L62 -14 L50 0 L-46 0 Z" fill="#040a16"/>
 <path d="M-62 -14 L-70 -24 L-50 -14 Z" fill="#040a16"/>
@@ -208,6 +265,8 @@ ${island}
 <circle cx="54" cy="-20" r="2.2" fill="#ffd98f"/>
 </g>
 </g>
+${parts.shipFx}
+</g>
 </g>
 <!-- brume sur l'horizon -->
 <rect y="560" width="1600" height="90" fill="url(#mist)"/>
@@ -218,6 +277,8 @@ ${island}
 <g fill="#f3ecd2" class="rx">${REFLECTION}</g>
 <g class="bob2"><path class="w3" d="${WAVE3}" fill="#071326" stroke="#16304f" stroke-width="1.4" stroke-opacity="0.8"/></g>
 <g class="bob"><path class="w4" d="${WAVE4}" fill="#040c1a" stroke="#122845" stroke-width="1.6" stroke-opacity="0.7"/></g>
+<!-- effets -->
+${parts.front}
 </svg>`
 }
 
@@ -230,7 +291,7 @@ const ISLE_RIM = '#223f68'
 const ISLANDS: readonly string[] = [
   // Îlot avec deux palmiers
   `<path d="M-120 0 Q-80 -26 -24 -30 Q30 -34 72 -18 Q98 -8 120 0 Z" fill="${ISLE_FILL}" stroke="${ISLE_RIM}" stroke-width="1.2"/>
-<g fill="none" stroke="${ISLE_FILL}" stroke-linecap="round">
+<g fill="none" stroke="${ISLE_FILL}" stroke-linecap="round" class="palms">
 <path d="M-14 -30 Q-10 -62 4 -92" stroke-width="5"/>
 <path d="M4 -92 Q-18 -102 -42 -86 M4 -92 Q-6 -112 -30 -116 M4 -92 Q20 -108 42 -104 M4 -92 Q28 -92 44 -74 M4 -92 Q-22 -88 -34 -66" stroke-width="4"/>
 <path d="M38 -24 Q42 -46 54 -66" stroke-width="4"/>
@@ -283,9 +344,23 @@ function newIsland(now: number): Island {
 }
 
 const HORIZON = 615 // même ligne de flottaison que le navire, sous la première vague
+// Les îles arrivent par la droite et filent vers la gauche, à la rencontre du navire.
+const ISLE_FROM = 1980
+const ISLE_TO = -380
+// Demi-largeur et hauteur de chaque dessin d'île, pour savoir si un clic la touche.
+const ISLE_SIZE: readonly (readonly [number, number])[] = [[120, 116], [100, 98], [270, 124], [80, 118]]
+
+// Où est l'île maintenant (x de son pied), ou rien si elle n'est pas là.
+function islandX(island: Island | undefined, now: number): number | undefined {
+  if (island === undefined) {
+    return undefined
+  }
+  const t = (now - island.startedAt) / island.durationMs
+  return t < 0 || t >= 1 ? undefined : ISLE_FROM + (ISLE_TO - ISLE_FROM) * t
+}
 
 // L'île et son passage d'un bord à l'autre ; rien si elle est déjà passée.
-function islandMarkup(island: Island | undefined, now: number): { svg: string; style: string } {
+function islandMarkup(island: Island | undefined, now: number, fx = ''): { svg: string; style: string } {
   if (island === undefined) {
     return { svg: '', style: '' }
   }
@@ -296,8 +371,7 @@ function islandMarkup(island: Island | undefined, now: number): { svg: string; s
   const art = ISLANDS[island.kind] ?? ISLANDS[0] ?? ''
   const s = island.scale.toFixed(2)
   const sx = island.mirrored ? `-${s}` : s
-  // Les îles arrivent par la droite et filent vers la gauche, à la rencontre du navire.
-  const [from, to] = [1980, -380]
+  const [from, to] = [ISLE_FROM, ISLE_TO]
   const style = `.isle { opacity: 0; animation: isle ${(island.durationMs / 1000).toFixed(1)}s linear ${(-elapsed / 1000).toFixed(2)}s both; }
 @keyframes isle {
 0% { opacity: 0; transform: translate(${from}px, ${HORIZON}px) scale(${sx}, ${s}); }
@@ -305,7 +379,7 @@ function islandMarkup(island: Island | undefined, now: number): { svg: string; s
 90% { opacity: 1; }
 100% { opacity: 0; transform: translate(${to}px, ${HORIZON}px) scale(${sx}, ${s}); }
 }`
-  return { svg: `<g class="isle">${art}</g>`, style }
+  return { svg: `<g class="isle">${art}${fx}</g>`, style }
 }
 
 // --- Les oiseaux et autres animaux qui volent ---
@@ -351,8 +425,17 @@ const SPECIES: readonly Species[] = [
 
 type Member = { x: number; y: number; anim: string }
 
+type Flee = {
+  startedAt: number
+  durationMs: number
+  x: number
+  y: number
+  scatter: readonly (readonly [number, number])[]
+}
+
 type Flyer = {
   kind: number
+  flee?: Flee
   members: readonly Member[]
   scale: number
   toRight: boolean
@@ -409,7 +492,43 @@ function newFlyer(now: number): Flyer {
   }
 }
 
-// Le vol d'un bord à l'autre, en ondulant un peu ; rien s'il est déjà passé.
+// Le trajet d'un vol : d'où il part, où il va, et à quelle hauteur.
+function flightPath(flyer: Flyer, species: Species) {
+  // Assez loin des bords pour que tout le groupe, le dernier compris, entre et sorte hors de l'écran.
+  const behind = Math.max(0, ...flyer.members.map(m => -m.x))
+  const margin = flyer.scale * (behind + species.width) + 40
+  const [from, to] = flyer.toRight ? [-margin, 1600 + margin] : [1600 + margin, -margin]
+  return { from, to }
+}
+
+// La hauteur du vol à un moment t (0 au départ, 1 à l'arrivée) : il ondule un peu.
+const WOBBLE: readonly (readonly [number, number])[] = [[0, 0], [0.25, -18], [0.5, 10], [0.75, -12], [1, 0]]
+function wobble(t: number): number {
+  for (let i = 1; i < WOBBLE.length; i++) {
+    const [t1, y1] = WOBBLE[i] ?? [1, 0]
+    const [t0, y0] = WOBBLE[i - 1] ?? [0, 0]
+    if (t <= t1) {
+      return y0 + ((y1 - y0) * (t - t0)) / (t1 - t0)
+    }
+  }
+  return 0
+}
+
+// Où est le groupe maintenant (son meneur), ou rien s'il n'est pas là ou s'enfuit déjà.
+function flyerPosition(flyer: Flyer | undefined, now: number): { x: number; y: number } | undefined {
+  const species = flyer === undefined ? undefined : SPECIES[flyer.kind]
+  if (flyer === undefined || species === undefined || flyer.flee !== undefined) {
+    return undefined
+  }
+  const t = (now - flyer.startedAt) / flyer.durationMs
+  if (t < 0 || t >= 1) {
+    return undefined
+  }
+  const { from, to } = flightPath(flyer, species)
+  return { x: from + (to - from) * t, y: flyer.y + wobble(t) }
+}
+
+// Le vol d'un bord à l'autre, en ondulant un peu ; ou la fuite, après un clic ; rien s'il est passé.
 function flyerMarkup(flyer: Flyer | undefined, now: number): { svg: string; style: string; label: string } {
   const none = { svg: '', style: '', label: '' }
   if (flyer === undefined) {
@@ -422,24 +541,168 @@ function flyerMarkup(flyer: Flyer | undefined, now: number): { svg: string; styl
   }
   const s = flyer.scale.toFixed(2)
   const sx = flyer.toRight ? s : `-${s}`
-  // Assez loin des bords pour que tout le groupe, le dernier compris, entre et sorte hors de l'écran.
-  const behind = Math.max(0, ...flyer.members.map(m => -m.x))
-  const margin = flyer.scale * (behind + species.width) + 40
-  const [from, to] = flyer.toRight ? [-margin, 1600 + margin] : [1600 + margin, -margin]
-  const at = (t: number) => (from + (to - from) * t).toFixed(0)
-  const y = flyer.y
-  const style = `.fly { opacity: 0; animation: fly ${(flyer.durationMs / 1000).toFixed(1)}s linear ${(-elapsed / 1000).toFixed(2)}s both; }
+  const dir = flyer.toRight ? 1 : -1
+  const place = (x: number, y: number) => `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) scale(${sx}, ${s})`
+  const members = flyer.members.map((m, i) => `<g class="m${i}">${species.draw(Math.round(m.x), Math.round(m.y), m.anim)}</g>`).join('')
+  const art = `<g class="loopy">${members}</g>`
+  let style: string
+
+  if (flyer.flee === undefined) {
+    const { from, to } = flightPath(flyer, species)
+    const at = (t: number) => from + (to - from) * t
+    style = `.fly { opacity: 0; animation: fly ${(flyer.durationMs / 1000).toFixed(1)}s linear ${(-elapsed / 1000).toFixed(2)}s both; }
 @keyframes fly {
-0% { opacity: 1; transform: translate(${at(0)}px, ${y.toFixed(0)}px) scale(${sx}, ${s}); }
-25% { transform: translate(${at(0.25)}px, ${(y - 18).toFixed(0)}px) scale(${sx}, ${s}); }
-50% { transform: translate(${at(0.5)}px, ${(y + 10).toFixed(0)}px) scale(${sx}, ${s}); }
-75% { transform: translate(${at(0.75)}px, ${(y - 12).toFixed(0)}px) scale(${sx}, ${s}); }
-100% { opacity: 1; transform: translate(${at(1)}px, ${y.toFixed(0)}px) scale(${sx}, ${s}); }
+${WOBBLE.map(([t, dy]) => `${t * 100}% { opacity: 1; transform: ${place(at(t), flyer.y + dy)}; }`).join('\n')}
 }`
-  const art = flyer.members.map(m => species.draw(Math.round(m.x), Math.round(m.y), m.anim)).join('')
+  } else {
+    // La fuite : le groupe file vers le haut et chacun s'écarte de son côté, en battant des ailes plus vite.
+    const flee = flyer.flee
+    const since = -(now - flee.startedAt) / 1000
+    const dur = (flee.durationMs / 1000).toFixed(1)
+    const isAlbatross = species.plural === 'albatros'
+    const path = isAlbatross
+      ? `0% { opacity: 1; transform: ${place(flee.x, flee.y)}; }
+45% { transform: ${place(flee.x + dir * 50, flee.y - 10)}; }
+85% { opacity: 1; }
+100% { opacity: 0; transform: ${place(flee.x + dir * 900, flee.y - 260)}; }`
+      : `0% { opacity: 1; transform: ${place(flee.x, flee.y)}; }
+80% { opacity: 1; }
+100% { opacity: 0; transform: ${place(flee.x + dir * 520, flee.y - 520)}; }`
+    const scatter = flee.scatter
+      .map(([dx, dy], i) => `.m${i} { animation: m${i} ${dur}s ease-out ${since.toFixed(2)}s 1 both; }
+@keyframes m${i} { to { transform: translate(${dx.toFixed(0)}px, ${dy.toFixed(0)}px); } }`)
+      .join('\n')
+    const loop = isAlbatross
+      ? `.loopy { transform-origin: 0px -70px; animation: loopy 1.6s ease-in-out ${since.toFixed(2)}s 1 both; }`
+      : ''
+    style = `.fly { opacity: 0; animation: fly ${dur}s ease-in ${since.toFixed(2)}s both; }
+@keyframes fly {
+${path}
+}
+${scatter}
+${loop}
+.fly .flapA, .fly .flapB, .fly .flapC { animation-duration: 0.36s; }
+.fly .batflap { animation-duration: 0.34s; }`
+  }
   const n = flyer.members.length
   const label = n === 1 ? species.name : `${n} ${species.plural}`
   return { svg: `<g class="fly">${art}</g>`, style, label }
+}
+
+// --- Les effets quand on clique ---
+
+type EffectKind = 'cannon' | 'shower' | 'dolphin' | 'palm' | 'crash' | 'flock' | 'beam'
+
+type Effect = {
+  id: number
+  kind: EffectKind
+  startedAt: number
+  durationMs: number
+  x: number
+  y: number
+  flip: boolean
+  seeds: readonly number[]
+}
+
+const EFFECT_MS: Record<EffectKind, number> = {
+  cannon: 4600, shower: 6000, dolphin: 3400, palm: 5000, crash: 3200, flock: 6400, beam: 7000,
+}
+
+// Une animation qui part au début de l'effet, reprise là où elle en est.
+const anim = (name: string, seconds: number, since: number, extra = 0, easing = 'ease-out') =>
+  `animation: ${name} ${seconds}s ${easing} ${(extra - since).toFixed(2)}s 1 both;`
+
+// Une gerbe d'eau : quatre gouttes et un rond qui s'élargit.
+function splash(x: number, y: number, since: number, delay: number, color = '#8ea3c2'): string {
+  const drop = (name: string, r: number) =>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity="0" style="${anim(name, 0.9, since, delay)}"/>`
+  return `<ellipse class="pop" cx="${x}" cy="${y + 2}" rx="18" ry="4" fill="none" stroke="${color}" stroke-width="1.5" opacity="0" style="${anim('ring', 1.1, since, delay)}"/>`
+    + drop('dropA', 2.4) + drop('dropB', 2) + drop('dropC', 2.6) + drop('dropD', 1.8)
+}
+
+type EffectParts = { shipFx: string; shipSea: string; sky: string; front: string; isle: string; style: string }
+
+function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
+  const out: EffectParts = { shipFx: '', shipSea: '', sky: '', front: '', isle: '', style: '' }
+  for (const fx of effects) {
+    const since = (now - fx.startedAt) / 1000
+    if (fx.kind === 'cannon') {
+      // Coup de canon : éclair et fumée sur le flanc, le navire encaisse le recul, le boulet tombe plus loin.
+      out.style += `.kick { ${anim('kick', 4.5, since)} }\n`
+      out.shipFx += `<circle cx="54" cy="-20" r="34" fill="url(#lamp)" opacity="0" style="${anim('flare', 3, since)}"/>`
+        + `<circle class="pop" cx="68" cy="-9" r="7" fill="#ffcf7a" opacity="0" style="${anim('cflash', 2, since)}"/>`
+        + `<circle class="pop" cx="72" cy="-10" r="9" fill="#5d6a82" opacity="0" style="${anim('puff0', 3.2, since, 0.05)}"/>`
+        + `<circle class="pop" cx="74" cy="-8" r="7" fill="#56627a" opacity="0" style="${anim('puff1', 3, since, 0.12)}"/>`
+        + `<circle class="pop" cx="70" cy="-12" r="8" fill="#4e5a72" opacity="0" style="${anim('puff2', 3.4, since, 0.2)}"/>`
+      out.shipSea += `<rect class="rise" x="297" y="-48" width="6" height="36" rx="3" fill="#8ea3c2" opacity="0" style="${anim('column', 1.6, since, 1.1)}"/>`
+        + splash(300, -12, since, 1.1) // au-dessus de la première vague, pour qu'on la voie
+    } else if (fx.kind === 'shower') {
+      // Pluie d'étoiles filantes.
+      fx.seeds.forEach((seed, i) => {
+        const x = 80 + ((seed * 9973) % 1) * 1200
+        const y = 30 + ((seed * 7919) % 1) * 260
+        out.sky += `<line x1="${x.toFixed(0)}" y1="${y.toFixed(0)}" x2="${(x + 90).toFixed(0)}" y2="${(y + 33).toFixed(0)}" stroke="url(#trail)" stroke-width="2" stroke-linecap="round" opacity="0" style="${anim('streak', 1.2, since, i * 0.6 + seed * 0.3, 'linear')}"/>`
+      })
+    } else if (fx.kind === 'dolphin') {
+      // Un dauphin saute là où on a cliqué, avec une gerbe en sortant et en retombant.
+      const flip = fx.flip ? ' scale(-1 1)' : ''
+      out.front += `<g transform="translate(${fx.x.toFixed(0)} ${fx.y.toFixed(0)})${flip}">`
+        + `<g opacity="0" style="${anim('leap', 2.3, since, 0.1, 'linear')}">`
+        + `<path d="M-36 2 Q-18 -14 10 -12 Q26 -10 38 -1 Q26 3 12 4 Q-8 8 -30 6 L-42 14 L-40 3 L-48 -6 Z M-2 -12 L6 -24 L12 -11 Z" fill="#1a3054" stroke="#5a7aa8" stroke-width="1.2"/>`
+        + `</g>${splash(-100, 6, since, 0, '#6f86a8')}${splash(100, 6, since, 2.2, '#6f86a8')}</g>`
+    } else if (fx.kind === 'palm') {
+      // Coup de vent : les palmiers ploient, des traits de vent passent.
+      out.style += `.palms { transform-box: fill-box; transform-origin: 50% 100%; ${anim('sway', 5, since, 0, 'ease-in-out')} }\n`
+      out.isle += [-70, -45, -95].map((y, i) =>
+        `<line x1="-30" y1="${y}" x2="30" y2="${y}" stroke="#5a6f90" stroke-width="1.5" stroke-linecap="round" opacity="0" style="${anim('wind', 1.5, since, i * 0.5, 'linear')}"/>`).join('')
+    } else if (fx.kind === 'crash') {
+      // Une vague s'écrase sur le rocher.
+      out.isle += splash(-60, -6, since, 0) + splash(44, -6, since, 0.45) + splash(-10, -10, since, 0.9)
+    } else if (fx.kind === 'flock') {
+      // Des oiseaux s'envolent de la grande île.
+      const birds = fx.seeds.map((seed, i) => {
+        const x = -60 + ((seed * 9973) % 1) * 180
+        const y = -96 - ((seed * 7919) % 1) * 30
+        return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(0.6)"><g opacity="0" style="${anim('takeoff', 5, since, i * 0.25, 'ease-in')}">${GULL(0, 0, i % 2 === 0 ? 'flapA' : 'flapB')}</g></g>`
+      })
+      out.isle += birds.join('')
+    } else if (fx.kind === 'beam') {
+      // Le phare balaie la mer de son faisceau.
+      out.isle += `<path d="M0 -102 L-700 -165 L-700 -40 Z" fill="url(#beamL)" opacity="0" style="${anim('sweepL', 7, since, 0, 'ease-in-out')}"/>`
+        + `<path d="M0 -102 L700 -165 L700 -40 Z" fill="url(#beamR)" opacity="0" style="${anim('sweepR', 7, since, 0, 'ease-in-out')}"/>`
+        + `<circle cx="0" cy="-102" r="44" fill="url(#lamp)" opacity="0" style="${anim('sweepL', 7, since, 0, 'ease-in-out')}"/>`
+    }
+  }
+  return out
+}
+
+// --- Savoir sur quoi on a cliqué ---
+
+// Une case de texte est environ 0,42 fois plus large que haute : de quoi deviner la forme de la fenêtre.
+// C'est une estimation : l'app ne donne pas la taille en pixels, et ne redessine pas quand seule
+// la hauteur change. D'où des zones de clic un peu plus larges que les dessins.
+const CELL_RATIO = 0.42
+
+function aspectOf(viewport: { columns: number; rows: number } | undefined): number {
+  if (viewport === undefined || viewport.rows <= 0 || viewport.columns <= 0) {
+    return 1.6
+  }
+  return (viewport.columns * CELL_RATIO) / viewport.rows
+}
+
+// Le point cliqué (de 0 à 1 sur la fenêtre) dans le dessin de 1600 × 1000, rogné pour remplir la fenêtre.
+function toScene(x: number, y: number, aspect: number): { x: number; y: number } {
+  const scale = Math.max(aspect / 1600, 1 / 1000)
+  return { x: 800 + (x - 0.5) * (aspect / scale), y: 500 + (y - 0.5) * (1 / scale) }
+}
+
+// Où le navire et la lune sont posés selon la forme de la fenêtre (comme les règles @media de la scène).
+function shipX(aspect: number): number {
+  return aspect < 0.6 ? 650 : aspect < 0.9 ? 590 : 430
+}
+function moonAt(aspect: number): { x: number; y: number } {
+  const dx = aspect < 0.6 ? -220 : aspect < 0.9 ? -160 : 0
+  return { x: 1180 + dx, y: 190 + (aspect >= 2 ? 60 : 0) }
 }
 
 // --- Reprendre les animations là où elles en étaient ---
@@ -483,6 +746,12 @@ export const register: Register = (on, options) => {
   // redimensionnement ou un autre mod qui redessine ne font alors rien bouger).
   // Une mémoire par dessin (l'app de bureau et le téléphone peuvent l'afficher en même temps).
   const shown = new Map<string, { key: string; source: string; alt: string }>()
+  // La forme de chaque dessin (largeur sur hauteur), pour savoir où tombe un clic.
+  const aspects = new Map<string, number>()
+  // Les effets en cours, déclenchés par des clics.
+  let effects: Effect[] = []
+  let nextEffectId = 1
+  let lastClickAt = 0
 
   on('session.start', async ($, e, next) => {
     // Pendant la mise au point : la ligne qui empêcherait l'app de peindre les couleurs.
@@ -535,15 +804,28 @@ export const register: Register = (on, options) => {
     }
 
     const now = await $.clock.now()
-    const isle = islandMarkup(island, now)
-    const sky = flyerMarkup(flyer, now)
-    const key = `${isle.svg === '' ? '-' : island?.startedAt}|${sky.svg === '' ? '-' : flyer?.startedAt}`
-
     const drawing = `${e.surface}|${e.requestId}`
+    aspects.set(drawing, aspectOf(e.viewport))
+    effects = effects.filter(fx => now - fx.startedAt < fx.durationMs)
+    const fx = effectsMarkup(effects, now)
+    const isle = islandMarkup(island, now, fx.isle)
+    const sky = flyerMarkup(flyer, now)
+    const key = [
+      isle.svg === '' ? '-' : island?.startedAt,
+      sky.svg === '' ? '-' : `${flyer?.startedAt}${flyer?.flee === undefined ? '' : '!'}`,
+      effects.map(f => f.id).join(','),
+    ].join('|')
+
     let scene = shown.get(drawing)
 
     if (scene?.key !== key) {
-      const source = sceneMarkup(`${resumeStyle(now / 1000)}\n${isle.style}\n${sky.style}`, isle.svg, sky.svg)
+      const source = sceneMarkup(`${resumeStyle(now / 1000)}\n${isle.style}\n${sky.style}\n${fx.style}`, {
+        island: isle.svg,
+        sky: sky.svg + fx.sky,
+        shipFx: fx.shipFx,
+        shipSea: fx.shipSea,
+        front: fx.front,
+      })
       const extras = [isle.svg === '' ? '' : 'une île qui passe', sky.label].filter(part => part !== '')
       const alt = extras.length === 0 ? ALT : `${ALT}, et ${extras.join(' et ')}`
       scene = { key, source, alt }
@@ -553,4 +835,98 @@ export const register: Register = (on, options) => {
 
     return <Svg source={scene.source} alt={scene.alt} isInteractive />
   })
+
+  // Un clic sur le fond : on regarde ce qu'il y a dessous, et la scène réagit.
+  on('ui.pointer', async ($, e, next) => {
+    if (e.scene !== SCENE_NAME) {
+      return next(e)
+    }
+    const now = await $.clock.now()
+    if (now - lastClickAt < 350) {
+      return next(e) // un double clic compte pour un
+    }
+    lastClickAt = now
+    const aspect = aspects.get(`${e.surface}|${e.requestId}`) ?? 1.6
+    const at = toScene(e.x, e.y, aspect)
+
+    const start = (kind: EffectKind, x = 0, y = 0) => {
+      // Un même effet relancé repart de zéro au lieu de s'empiler.
+      effects = effects.filter(f => f.kind !== kind)
+      const seeds = Array.from({ length: 6 }, () => random())
+      const effect: Effect = { id: nextEffectId++, kind, startedAt: now, durationMs: EFFECT_MS[kind], x, y, flip: random() < 0.5, seeds }
+      effects.push(effect)
+      // Une fois l'effet fini, on redessine sans lui.
+      $.clock.after(effect.durationMs + 300, () => $.ui.invalidate('ui.render'))
+    }
+
+    const hit = whatIsAt(at, aspect, now)
+    if (hit === 'flyer' && flyer !== undefined) {
+      const species = SPECIES[flyer.kind]
+      const pos = flyerPosition(flyer, now)
+      if (species !== undefined && pos !== undefined) {
+        const isBat = species.plural === 'chauves-souris'
+        const scatter = flyer.members.map(() => {
+          const dx = (random() - 0.5) * (isBat ? 320 : 160)
+          const dy = isBat ? (random() - 0.5) * 240 : -40 - random() * 100
+          return [dx, dy] as const
+        })
+        const durationMs = species.plural === 'albatros' ? 5000 : 3500
+        flyer = {
+          ...flyer,
+          flee: { startedAt: now, durationMs, x: pos.x, y: pos.y, scatter },
+          durationMs: now - flyer.startedAt + durationMs,
+        }
+        $.clock.after(durationMs + 300, () => $.ui.invalidate('ui.render'))
+      }
+    } else if (hit === 'moon') {
+      start('shower')
+    } else if (hit === 'ship') {
+      start('cannon')
+    } else if (hit === 'island' && island !== undefined) {
+      const kinds: readonly EffectKind[] = ['palm', 'crash', 'flock', 'beam']
+      start(kinds[island.kind] ?? 'crash')
+    } else if (hit === 'sea') {
+      start('dolphin', at.x, Math.max(at.y, 650))
+    }
+    $.ui.invalidate('ui.render')
+    return next(e)
+  })
+
+  // Ce qui se trouve sous le point cliqué, du plus proche au plus loin.
+  function whatIsAt(at: { x: number; y: number }, aspect: number, now: number): 'flyer' | 'moon' | 'ship' | 'island' | 'sea' | undefined {
+    const pad = 30 // un clic tombe sur une case de 1/64 de l'écran : on est indulgent
+    const group = flyer
+    const f = group === undefined ? undefined : SPECIES[group.kind]
+    const pos = flyerPosition(group, now)
+    if (group !== undefined && f !== undefined && pos !== undefined) {
+      const sx = group.toRight ? group.scale : -group.scale
+      const inside = group.members.some(m => {
+        const x = pos.x + sx * m.x
+        const y = pos.y + group.scale * m.y
+        return Math.abs(at.x - x) < (f.width / 2) * group.scale + pad && Math.abs(at.y - y) < (f.height / 2) * group.scale + pad
+      })
+      if (inside) {
+        return 'flyer'
+      }
+    }
+    const moon = moonAt(aspect)
+    if (Math.hypot(at.x - moon.x, at.y - moon.y) < 46 + pad + 20) {
+      return 'moon'
+    }
+    const ship = shipX(aspect)
+    if (Math.abs(at.x - ship) < 75 + pad / 2 && at.y > HORIZON - 100 && at.y < HORIZON + 20) {
+      return 'ship'
+    }
+    const ix = islandX(island, now)
+    if (island !== undefined && ix !== undefined) {
+      const [w, h] = ISLE_SIZE[island.kind] ?? [100, 100]
+      if (Math.abs(at.x - ix) < w * island.scale + pad / 2 && at.y > HORIZON - h * island.scale - pad && at.y < HORIZON + 20) {
+        return 'island'
+      }
+    }
+    if (at.y > HORIZON + 20) {
+      return 'sea'
+    }
+    return undefined
+  }
 }
