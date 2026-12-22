@@ -75,16 +75,70 @@ const WAVE2 = wave(665, 8, 320)
 const WAVE3 = wave(760, 14, 480)
 const WAVE4 = wave(880, 22, 640)
 
-// La course du boulet : il part du flanc (70, -10), monte en cloche et retombe en (300, -12).
-const BALL_KEYFRAMES = `@keyframes ball {
-${Array.from({ length: 11 }, (_, i) => {
-  const t = i / 10
-  const x = 230 * t
-  const y = -2 * t - 240 * t * (1 - t)
-  const opacity = i === 0 || i === 10 ? 0 : 1
-  return `${i * 10}% { opacity: ${opacity}; transform: translate(${x.toFixed(1)}px, ${y.toFixed(1)}px); }`
-}).join('\n')}
-}`
+// --- Le navire ---
+// Posé sur y = 0, la proue à droite : c'est par là qu'il avance (les îles viennent à sa rencontre).
+const SHIP_DARK = '#040a16'
+const SHIP_SAIL = '#060e1d'
+const SHIP_RIM = '#27446c' // le liseré que la lune pose sur les bords
+
+// Une voile carrée sous sa vergue, gonflée vers l'avant : centre, haut, bas, demi-largeurs en haut et en bas, creux.
+function squareSail(cx: number, top: number, bottom: number, halfTop: number, halfBottom: number, belly: number): string {
+  const mid = (top + bottom) / 2
+  const front = `Q${cx + halfTop + belly} ${mid} ${cx + halfBottom} ${bottom}`
+  return `<g class="sail"><path d="M${cx - halfTop} ${top} L${cx + halfTop} ${top} ${front} Q${cx + 2} ${bottom - 6} ${cx - halfBottom} ${bottom} Q${cx - halfBottom + belly} ${mid} ${cx - halfTop} ${top} Z" fill="${SHIP_SAIL}"/>`
+    + `<path d="M${cx + halfTop} ${top} ${front}" fill="none" stroke="${SHIP_RIM}" stroke-width="0.9"/></g>`
+    + `<path d="M${cx - halfTop - 2} ${top} L${cx + halfTop + 2} ${top}" stroke="${SHIP_DARK}" stroke-width="1.6" stroke-linecap="round"/>`
+}
+
+const SHIP = `<!-- cordages -->
+<path d="M-2 -98 L32 -84 L84 -35 M-2 -98 L-34 -76 L-58 -30 M-34 -76 L-12 -20 M-2 -98 L18 -17 M32 -84 L52 -22" fill="none" stroke="#0a1528" stroke-width="0.8"/>
+<!-- mats et beaupre -->
+<g stroke="${SHIP_DARK}" stroke-linecap="round"><path d="M-2 -15 L-2 -100" stroke-width="3"/><path d="M-34 -18 L-34 -78" stroke-width="2.4"/><path d="M32 -16 L32 -86" stroke-width="2.6"/><path d="M50 -20 L85 -35" stroke-width="2.4"/></g>
+<!-- voiles -->
+<path d="M35 -72 L81 -34 Q62 -34 49 -27 Q48 -50 35 -72 Z" fill="${SHIP_SAIL}"/>
+<path d="M35 -72 L81 -34" stroke="${SHIP_RIM}" stroke-width="0.9"/>
+<path class="sail aft" d="M-35 -50 L-53 -57 Q-53 -42 -59 -31 L-35 -27 Z" fill="${SHIP_SAIL}"/>
+${squareSail(-34, -73, -53, 8, 10, 5)}
+${squareSail(-2, -56, -25, 15, 17, 8)}
+${squareSail(-2, -88, -59, 11, 15, 7)}
+${squareSail(32, -50, -24, 11, 13, 7)}
+${squareSail(32, -77, -53, 8, 11, 6)}
+<path class="flag" d="M-2 -101 Q6 -104 12 -100 T25 -100 Q14 -95 -2 -95 Z" fill="${SHIP_SAIL}"/>
+<!-- coque -->
+<path d="M-63 -31 L-38 -27 L-36 -18 Q0 -11 34 -16 L37 -21 L60 -24 Q56 -8 43 2 L-48 2 Q-57 -10 -63 -31 Z" fill="${SHIP_DARK}"/>
+<path d="M-63 -31 L-38 -27 L-36 -18 Q0 -11 34 -16 L37 -21 L60 -24" fill="none" stroke="${SHIP_RIM}" stroke-width="1"/>
+<path d="M-57 -14 Q0 -3 55 -13" fill="none" stroke="#12233f" stroke-width="1"/>
+<g fill="#ffcf7a" opacity="0.6"><rect x="-56" y="-23.5" width="3" height="3.6" rx="0.6"/><rect x="-50.5" y="-22.6" width="3" height="3.6" rx="0.6"/><rect x="-45" y="-21.8" width="3" height="3.6" rx="0.6"/></g>
+<!-- lanterne, a l'arriere -->
+<path d="M-62 -31 L-64 -39" stroke="${SHIP_DARK}" stroke-width="1.6"/>
+<g class="lamp">
+<circle cx="-64" cy="-41" r="14" fill="url(#lamp)"/>
+<circle cx="-64" cy="-41" r="2.2" fill="#ffd98f"/>
+</g>`
+
+// --- Outils de mouvement ---
+// Une animation calculée point par point : `at` donne le style à chaque instant t, de 0 à 1.
+function keyframes(name: string, steps: number, at: (t: number) => string): string {
+  return `@keyframes ${name} {\n${Array.from({ length: steps + 1 }, (_, i) => `${((100 * i) / steps).toFixed(1)}% { ${at(i / steps)} }`).join('\n')}\n}\n`
+}
+
+// Passe en douceur de 0 (avant a) à 1 (après b).
+function ramp(a: number, b: number, t: number): number {
+  const u = Math.min(1, Math.max(0, (t - a) / (b - a)))
+  return u * u * (3 - 2 * u)
+}
+
+// Une goutte lancée de (x, y) : une vraie course en cloche.
+const dropKeyframes = (name: string, x: number, y: number, dx: number, height: number) =>
+  keyframes(name, 12, t => `opacity: ${(0.85 * ramp(0, 0.05, t) * (1 - ramp(0.8, 1, t))).toFixed(2)}; transform: translate(${(x + dx * t).toFixed(1)}px, ${(y - 4 * height * t * (1 - t)).toFixed(1)}px);`)
+
+// La gerbe d'eau, commune à tous les effets : [écart, hauteur, rayon] de chaque goutte.
+const SPLASH_DROPS = [[-30, 34, 1.7], [-18, 48, 2], [-7, 58, 1.6], [8, 54, 2], [19, 42, 1.8], [33, 30, 1.6], [-42, 18, 1.4], [44, 17, 1.3]] as const
+// [angle, hauteur, demi-largeur, retard] de chaque panache.
+const SPLASH_JETS = [[-24, 26, 5, 0.05], [24, 24, 5, 0.08], [0, 46, 7, 0], [-10, 34, 5, 0.03], [12, 31, 5, 0.05]] as const
+const SPLASH_KEYFRAMES = keyframes('jet', 20, t => `opacity: ${(ramp(0, 0.06, t) * (1 - ramp(0.6, 1, t))).toFixed(2)}; transform: scale(${(0.7 + 0.6 * t).toFixed(2)}, ${Math.sin(Math.PI * t ** 0.62).toFixed(3)});`)
+  + keyframes('ring', 10, t => `opacity: ${(0.55 * ramp(0, 0.1, t) * (1 - t)).toFixed(2)}; transform: scale(${(0.25 + 1.1 * (1 - (1 - t) ** 2)).toFixed(2)});`)
+  + SPLASH_DROPS.map(([dx, height], i) => dropKeyframes(`drop${i}`, 0, 0, dx, height)).join('')
 
 // Le saut du dauphin : il part sous l'eau, sort en cloche et replonge plus loin.
 // Beaucoup de points pour une courbe sans cassure ; le corps suit toujours la pente de sa course.
@@ -106,6 +160,8 @@ type Parts = {
   sky: string // les oiseaux, les étoiles filantes
   shipFx: string // ce qui bouge avec le navire (fumée du canon)
   shipSea: string // ce qui part du navire sur l'eau (gerbe du boulet)
+  perched: string // les oiseaux posés sur le navire : ils bougent avec lui, réactions comprises
+  perch: string // les mêmes en vol, vers le navire ou loin de lui
   front: string // devant tout (le dauphin)
 }
 
@@ -126,6 +182,20 @@ function sceneMarkup(extraStyle: string, parts: Parts): string {
 <stop offset="0" stop-color="#f3ecd2" stop-opacity="0.32"/>
 <stop offset="1" stop-color="#f3ecd2" stop-opacity="0"/>
 </radialGradient>
+<radialGradient id="smoke">
+<stop offset="0" stop-color="#8391ab" stop-opacity="0.75"/>
+<stop offset="0.55" stop-color="#66748f" stop-opacity="0.45"/>
+<stop offset="1" stop-color="#4e5a72" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="jet" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#b4c4dc" stop-opacity="0.15"/>
+<stop offset="0.5" stop-color="#9fb2cf" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#7f95b8" stop-opacity="0.85"/>
+</linearGradient>
+<linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#0a1628"/>
+<stop offset="1" stop-color="#050b17"/>
+</linearGradient>
 <radialGradient id="lamp">
 <stop offset="0" stop-color="#ffcf7a" stop-opacity="0.7"/>
 <stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/>
@@ -168,13 +238,21 @@ function sceneMarkup(extraStyle: string, parts: Parts): string {
 .bob { animation: bob 9s ease-in-out infinite alternate; }
 .bob2 { animation: bob 7s ease-in-out 1s infinite alternate; }
 @keyframes bob { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
-.ship { transform-box: fill-box; transform-origin: 50% 100%; animation: rock 9s ease-in-out infinite; }
+/* point fixe : les oiseaux poses, dans un second groupe .ship, tanguent exactement avec lui */
+.ship { transform-origin: 4px 2px; animation: rock 9s ease-in-out infinite; }
 @keyframes rock {
 0%, 100% { transform: rotate(-3deg) translateY(0px); }
 30% { transform: rotate(0.5deg) translateY(-1.5px); }
 55% { transform: rotate(2.8deg) translateY(0.5px); }
 80% { transform: rotate(-0.5deg) translateY(-1px); }
 }
+.perkA { animation: perk 7s ease-in-out infinite; }
+.perkB { animation: perk 9s ease-in-out 3s infinite; }
+@keyframes perk { 0%, 62%, 100% { transform: rotate(0deg); } 68% { transform: rotate(9deg); } 74% { transform: rotate(9deg); } 80% { transform: rotate(-5deg); } 88% { transform: rotate(0deg); } }
+.dangle { animation: dangle 3.4s ease-in-out infinite alternate; }
+@keyframes dangle { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes poseOn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes poseOff { from { opacity: 1; } to { opacity: 0; } }
 .shippos { transform: translate(430px, 615px); }
 @media (max-aspect-ratio: 9/10) {
 .mx, .rx { transform: translateX(-160px); }
@@ -198,77 +276,42 @@ function sceneMarkup(extraStyle: string, parts: Parts): string {
 }
 .beacon { animation: beacon 3s ease-in-out infinite alternate; }
 @keyframes beacon { from { opacity: 0.35; } to { opacity: 1; } }
-.flapA, .flapB, .flapC, .batflap, .glide { transform-box: fill-box; transform-origin: 50% 60%; }
-.flapA { animation: flap 0.7s ease-in-out infinite; }
-.flapB { animation: flap 0.75s ease-in-out 0.2s infinite; }
-.flapC { animation: flap 0.65s ease-in-out 0.45s infinite; }
-@keyframes flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-0.5); } }
-.batflap { animation: batflap 0.4s ease-in-out infinite; }
-@keyframes batflap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.3); } }
-.glide { animation: glide 2.6s ease-in-out infinite alternate; }
-@keyframes glide { from { transform: scaleY(1); } to { transform: scaleY(0.55); } }
+.flapA { animation: cruise 5.6s ease-in-out infinite; }
+.flapB { animation: cruise 6.2s ease-in-out 2.1s infinite; }
+.flapC { animation: cruise 5.1s ease-in-out 3.7s infinite; }
+@keyframes cruise { 0%, 14%, 28%, 42%, 56% { transform: scaleY(1); } 7%, 21%, 35%, 49% { transform: scaleY(-0.65); } 64% { transform: scaleY(0.42); } 92% { transform: scaleY(0.5); } 100% { transform: scaleY(1); } }
+.lift { animation-name: lift; }
+@keyframes lift { 0%, 14%, 28%, 42%, 56% { transform: translateY(1.2px); } 7%, 21%, 35%, 49% { transform: translateY(-1.2px); } 64% { transform: translateY(0px); } 92% { transform: translateY(3px); } 100% { transform: translateY(1.2px); } }
+@keyframes flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-0.65); } }
+.bat1 { animation: batwing 0.4s ease-in-out infinite alternate; }
+.bat2 { animation: batwing 0.36s ease-in-out 0.1s infinite alternate; }
+.bat3 { animation: batwing 0.44s ease-in-out 0.3s infinite alternate; }
+@keyframes batwing { from { transform: rotate(24deg); } to { transform: rotate(-28deg); } }
+.batlift { animation-name: batlift; }
+@keyframes batlift { from { transform: translateY(1.5px); } to { transform: translateY(-1.5px); } }
+.glideA { animation: glide 3.2s ease-in-out infinite alternate; }
+.glideB { animation: glide 3.8s ease-in-out 1.7s infinite alternate; }
+@keyframes glide { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 .flut1 { animation: flut 1.7s ease-in-out infinite alternate; }
 .flut2 { animation: flut 1.3s ease-in-out 0.4s infinite alternate; }
 .flut3 { animation: flut 1.9s ease-in-out 0.8s infinite alternate; }
 @keyframes flut { from { transform: translate(-6px, -5px); } to { transform: translate(5px, 6px); } }
 .kick { transform-origin: 0px 0px; }
-.pop { transform-box: fill-box; transform-origin: 50% 50%; }
-.rise { transform-box: fill-box; transform-origin: 50% 100%; }
-@keyframes kick {
-0% { transform: rotate(0deg); }
-7% { transform: rotate(-8deg) translateX(-5px); }
-24% { transform: rotate(6deg); }
-42% { transform: rotate(-4deg); }
-60% { transform: rotate(2.5deg); }
-80% { transform: rotate(-1deg); }
-100% { transform: rotate(0deg); }
-}
-@keyframes cflash { 0% { opacity: 0; transform: scale(0.3); } 5% { opacity: 1; transform: scale(1); } 16% { opacity: 0; transform: scale(1.7); } 100% { opacity: 0; } }
-@keyframes flare { 0% { opacity: 0; } 6% { opacity: 1; } 60% { opacity: 0; } 100% { opacity: 0; } }
-@keyframes puff0 { 0% { opacity: 0; } 4% { opacity: 0.75; transform: translate(0px, 0px) scale(0.4); } 100% { opacity: 0; transform: translate(46px, -34px) scale(2.6); } }
-@keyframes puff1 { 0% { opacity: 0; } 6% { opacity: 0.6; transform: translate(0px, 0px) scale(0.4); } 100% { opacity: 0; transform: translate(70px, -20px) scale(2.2); } }
-@keyframes puff2 { 0% { opacity: 0; } 8% { opacity: 0.5; transform: translate(0px, 0px) scale(0.3); } 100% { opacity: 0; transform: translate(30px, -52px) scale(3); } }
-@keyframes column { 0% { opacity: 0; transform: scaleY(0); } 10% { opacity: 0.8; transform: scaleY(1); } 45% { opacity: 0.4; transform: scaleY(0.5); } 60% { opacity: 0; transform: scaleY(0.1); } 100% { opacity: 0; } }
-@keyframes dropA { 0% { opacity: 0; transform: translate(0px, 0px); } 10% { opacity: 0.8; } 45% { transform: translate(-14px, -30px); } 100% { opacity: 0; transform: translate(-24px, 6px); } }
-@keyframes dropB { 0% { opacity: 0; transform: translate(0px, 0px); } 10% { opacity: 0.8; } 45% { transform: translate(12px, -38px); } 100% { opacity: 0; transform: translate(22px, 6px); } }
-@keyframes dropC { 0% { opacity: 0; transform: translate(0px, 0px); } 10% { opacity: 0.7; } 45% { transform: translate(-5px, -46px); } 100% { opacity: 0; transform: translate(-8px, 4px); } }
-@keyframes dropD { 0% { opacity: 0; transform: translate(0px, 0px); } 10% { opacity: 0.7; } 45% { transform: translate(6px, -24px); } 100% { opacity: 0; transform: translate(30px, 8px); } }
-@keyframes ring { 0% { opacity: 0; transform: scale(0.2); } 15% { opacity: 0.6; } 100% { opacity: 0; transform: scale(1.6); } }
+${SPLASH_KEYFRAMES}
 @keyframes streak { 0% { opacity: 0; transform: translate(0px, 0px); } 8% { opacity: 1; } 100% { opacity: 0; transform: translate(300px, 110px); } }
 @keyframes sway { 0% { transform: skewX(0deg); } 12% { transform: skewX(-16deg); } 30% { transform: skewX(11deg); } 48% { transform: skewX(-7deg); } 66% { transform: skewX(4deg); } 84% { transform: skewX(-2deg); } 100% { transform: skewX(0deg); } }
-@keyframes wind { 0% { opacity: 0; transform: translate(170px, 0px); } 20% { opacity: 0.5; } 100% { opacity: 0; transform: translate(-210px, 0px); } }
+@keyframes wind { 0% { opacity: 0; transform: translate(-170px, 0px); } 20% { opacity: 0.5; } 100% { opacity: 0; transform: translate(210px, 0px); } }
 @keyframes sweepL { 0% { opacity: 0; } 15% { opacity: 1; } 32% { opacity: 0; } 62% { opacity: 1; } 79% { opacity: 0; } 100% { opacity: 0; } }
 @keyframes sweepR { 0% { opacity: 0; } 30% { opacity: 0; } 46% { opacity: 1; } 62% { opacity: 0; } 92% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes takeoff { 0% { opacity: 0; transform: translate(0px, 0px); } 10% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-260px, -300px); } }
 ${LEAP_KEYFRAMES}
 @keyframes loopy { to { transform: rotate(-360deg); } }
-${BALL_KEYFRAMES}
-@keyframes heel {
-0% { transform: rotate(0deg) translateX(0px); }
-18% { transform: rotate(-3deg) translateX(-10px); }
-50% { transform: rotate(-4deg) translateX(-30px); }
-80% { transform: rotate(-1.5deg) translateX(-14px); }
-100% { transform: rotate(0deg) translateX(0px); }
-}
 .sail, .flag { transform-box: fill-box; }
-.sail { transform-origin: 50% 50%; }
+.sail { transform-origin: 30% 0%; }
+.aft { transform-origin: 100% 50%; }
 .flag { transform-origin: 0% 50%; }
-@keyframes swell { 0% { transform: scale(1, 1); } 20% { transform: scale(1.14, 1.05); } 70% { transform: scale(1.1, 1.04); } 100% { transform: scale(1, 1); } }
+@keyframes swell { 0% { transform: scale(1, 1); } 22% { transform: scale(1.22, 1.04); } 34% { transform: scale(1.14, 1.03); } 48% { transform: scale(1.22, 1.04); } 70% { transform: scale(1.1, 1.02); } 100% { transform: scale(1, 1); } }
 @keyframes flagflap { from { transform: scale(1, 1) skewY(0deg); } to { transform: scale(0.7, 1) skewY(10deg); } }
-@keyframes whaleback {
-0% { opacity: 1; transform: translate(0px, 30px); }
-18% { opacity: 1; transform: translate(0px, 0px); }
-42% { opacity: 1; transform: translate(10px, 0px); }
-60% { opacity: 1; transform: translate(30px, 32px); }
-100% { opacity: 0; transform: translate(30px, 32px); }
-}
-@keyframes fluke {
-0%, 55% { opacity: 1; transform: translate(0px, 40px) rotate(0deg); }
-68% { opacity: 1; transform: translate(0px, 0px) rotate(-4deg); }
-80% { opacity: 1; transform: translate(2px, 0px) rotate(3deg); }
-94% { opacity: 1; transform: translate(6px, 40px) rotate(0deg); }
-100% { opacity: 0; transform: translate(6px, 40px) rotate(0deg); }
-}
 ${extraStyle}
 </style>
 <!-- ciel -->
@@ -295,22 +338,12 @@ ${parts.island}
 ${parts.shipSea}
 <g class="kick">
 <g class="ship">
-<path d="M-62 -14 L62 -14 L50 0 L-46 0 Z" fill="#040a16"/>
-<path d="M-62 -14 L-70 -24 L-50 -14 Z" fill="#040a16"/>
-<rect x="-2" y="-92" width="3" height="78" fill="#040a16"/>
-<rect x="-34" y="-70" width="2.5" height="56" fill="#040a16"/>
-<rect x="28" y="-62" width="2.5" height="48" fill="#040a16"/>
-<path class="sail" d="M-24 -86 Q-4 -76 -24 -54 L22 -54 Q30 -72 22 -86 Z" fill="#060e1d"/>
-<path class="sail" d="M-52 -64 Q-36 -56 -52 -40 L-14 -40 Q-8 -54 -14 -64 Z" fill="#060e1d"/>
-<path class="sail" d="M12 -56 Q26 -48 12 -34 L46 -34 Q52 -46 46 -56 Z" fill="#060e1d"/>
-<path class="flag" d="M0 -92 L18 -88 L0 -84 Z" fill="#060e1d"/>
-<g class="lamp">
-<circle cx="54" cy="-20" r="14" fill="url(#lamp)"/>
-<circle cx="54" cy="-20" r="2.2" fill="#ffd98f"/>
-</g>
+${SHIP}
+${parts.perched}
 </g>
 ${parts.shipFx}
 </g>
+<g class="ship">${parts.perch}</g>
 </g>
 <!-- brume sur l'horizon -->
 <rect y="560" width="1600" height="90" fill="url(#mist)"/>
@@ -429,14 +462,28 @@ function islandMarkup(island: Island | undefined, now: number, fx = ''): { svg: 
 // --- Les oiseaux et autres animaux qui volent ---
 
 // Chaque dessin regarde vers la droite, centré sur (0, 0).
+// La mouette, de profil : seules les ailes battent (autour de l'épaule), le corps monte et descend à peine.
+// L'aile du fond est plus sombre que celle de devant.
 const GULL = (x: number, y: number, flap: string) =>
-  `<g transform="translate(${x} ${y})"><g class="${flap}"><path d="M-16 2 Q-8 -8 0 0 Q8 -8 16 2" fill="none" stroke="#5a6f90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g>`
+  `<g transform="translate(${x} ${y})"><g class="${flap} lift">`
+  + `<g transform="translate(5 -2)"><path class="${flap}" d="M3 0 Q5 -9 -1 -19 Q-5 -10 -4 0 Z" fill="#34455f"/></g>`
+  + `<path d="M-16 1.5 L-9 -0.5 Q0 -4.5 8 -3.4 Q11 -5 13.6 -3 L17 -1.6 L13.4 -1 Q9 3 0 3 Q-6 3 -10 1.6 L-16 3.4 Z" fill="#4a5d7c"/>`
+  + `<g transform="translate(2 -1.5)"><g class="${flap}"><path d="M5 0 Q3 -11 -9 -21 Q-9 -10 -6 0 Z" fill="#5a6f90"/><path d="M-9 -21 L-3.4 -15.6 L-8.9 -14 Z" fill="#222f48"/></g></g>`
+  + `</g></g>`
 
-const BAT = (x: number, y: number, flutter: string) =>
-  `<g transform="translate(${x} ${y}) scale(1.6)"><g class="${flutter}"><g class="batflap"><path d="M0 -2 Q-4 -6 -8 -4 Q-12 -9 -18 -6 Q-15 -2 -18 2 Q-12 0 -9 3 Q-5 0 0 3 Q5 0 9 3 Q12 0 18 2 Q15 -2 18 -6 Q12 -9 8 -4 Q4 -6 0 -2 Z" fill="#04080f"/></g></g></g>`
+// La chauve-souris, de face : un corps à deux oreilles, et deux ailes découpées qui pivotent à l'épaule.
+const BAT = (x: number, y: number, flutter: string) => {
+  const beat = flutter.replace('flut', 'bat')
+  const wing = `<g transform="translate(-2 -1)"><path class="${beat}" d="M0 -2 Q-6 -3 -10 -10 Q-18 -9 -25 -1 Q-20 -2 -17 3 Q-13 -0.5 -9 4 Q-5 0.5 0 4 Z"/></g>`
+  return `<g transform="translate(${x} ${y}) scale(1.2)"><g class="${flutter}"><g class="${beat} batlift" fill="#04080f">`
+    + `${wing}<g transform="scale(-1 1)">${wing}</g>`
+    + `<path d="M-2.6 -4 L-3.4 -9 L-0.9 -6.6 L0.9 -6.6 L3.4 -9 L2.6 -4 Q4 0 2 5 L0 8 L-2 5 Q-4 0 -2.6 -4 Z"/>`
+    + `</g></g></g>`
+}
 
-const ALBATROSS = (x: number, y: number) =>
-  `<g transform="translate(${x} ${y})"><g class="glide"><path d="M-34 4 Q-18 -6 -4 -1 L0 -3 L4 -1 Q18 -6 34 4 Q18 -1 4 3 L0 5 L-4 3 Q-18 -1 -34 4 Z" fill="#4f6385"/></g></g>`
+// L'albatros plane : il penche doucement d'un côté puis de l'autre, sans battre des ailes.
+const ALBATROSS = (x: number, y: number, glide: string) =>
+  `<g transform="translate(${x} ${y})"><g class="${glide}"><path d="M-34 4 Q-18 -6 -4 -1 L0 -3 L4 -1 Q18 -6 34 4 Q18 -1 4 3 L0 5 L-4 3 Q-18 -1 -34 4 Z" fill="#4f6385"/></g></g>`
 
 // Une espèce : son dessin, le nombre d'individus possible, sa hauteur de vol et sa vitesse.
 type Species = {
@@ -455,15 +502,15 @@ type Species = {
 const SPECIES: readonly Species[] = [
   {
     name: 'une mouette', plural: 'mouettes', draw: GULL, anims: ['flapA', 'flapB', 'flapC'],
-    counts: [1, 1, 1, 2, 2, 3, 4, 5, 6, 7], low: false, secondsMin: 24, secondsMax: 38, width: 34, height: 12,
+    counts: [1, 1, 1, 2, 2, 3, 4, 5, 6, 7], low: false, secondsMin: 24, secondsMax: 38, width: 34, height: 30,
   },
   {
     name: 'une chauve-souris', plural: 'chauves-souris', draw: BAT, anims: ['flut1', 'flut2', 'flut3'],
-    counts: [1, 1, 2, 2, 3, 4, 5], low: true, secondsMin: 18, secondsMax: 26, width: 62, height: 26,
+    counts: [1, 1, 2, 2, 3, 4, 5], low: true, secondsMin: 18, secondsMax: 26, width: 66, height: 34,
   },
   {
-    name: 'un albatros', plural: 'albatros', draw: (x, y) => ALBATROSS(x, y), anims: [''],
-    counts: [1, 1, 1, 2], low: false, secondsMin: 32, secondsMax: 44, width: 70, height: 14,
+    name: 'un albatros', plural: 'albatros', draw: ALBATROSS, anims: ['glideA', 'glideB'],
+    counts: [1, 1, 1, 2], low: false, secondsMin: 32, secondsMax: 44, width: 70, height: 18,
   },
 ]
 
@@ -500,7 +547,7 @@ function formation(species: Species, count: number): Member[] {
     if (species.plural === 'mouettes' && count >= 4) {
       const rank = Math.ceil(i / 2)
       const side = i % 2 === 0 ? 1 : -1
-      members.push({ x: -30 * rank + random() * 6, y: i === 0 ? 0 : side * 14 * rank + random() * 4, anim })
+      members.push({ x: -36 * rank + random() * 6, y: i === 0 ? 0 : side * 17 * rank + random() * 4, anim })
     } else {
       // Chacun à sa place, sans se chevaucher : on retire au sort jusqu'à trouver un trou.
       let spot = { x: 0, y: 0 }
@@ -546,17 +593,9 @@ function flightPath(flyer: Flyer, species: Species) {
 }
 
 // La hauteur du vol à un moment t (0 au départ, 1 à l'arrivée) : il ondule un peu.
-const WOBBLE: readonly (readonly [number, number])[] = [[0, 0], [0.25, -18], [0.5, 10], [0.75, -12], [1, 0]]
-function wobble(t: number): number {
-  for (let i = 1; i < WOBBLE.length; i++) {
-    const [t1, y1] = WOBBLE[i] ?? [1, 0]
-    const [t0, y0] = WOBBLE[i - 1] ?? [0, 0]
-    if (t <= t1) {
-      return y0 + ((y1 - y0) * (t - t0)) / (t1 - t0)
-    }
-  }
-  return 0
-}
+// Une vraie courbe : il monte, redescend et remonte, sans cassure.
+const FLIGHT_STEPS = 24
+const wobble = (t: number) => -16 * Math.sin(3 * Math.PI * t)
 
 // Où est le groupe maintenant (son meneur), ou rien s'il n'est pas là ou s'enfuit déjà.
 function flyerPosition(flyer: Flyer | undefined, now: number): { x: number; y: number } | undefined {
@@ -570,6 +609,13 @@ function flyerPosition(flyer: Flyer | undefined, now: number): { x: number; y: n
   }
   const { from, to } = flightPath(flyer, species)
   return { x: from + (to - from) * t, y: flyer.y + wobble(t) }
+}
+
+// Des mouettes pressées (fuite, envol) : elles battent des ailes sans s'arrêter pour planer.
+function hurry(scope: string, delay: number): string {
+  return [['flapA', 0.36], ['flapB', 0.4], ['flapC', 0.34]]
+    .map(([cls, seconds]) => `${scope} .${cls} { animation: flap ${seconds}s ease-in-out ${delay.toFixed(2)}s infinite; }`)
+    .join('\n') + `\n${scope} .lift { animation: none; }`
 }
 
 // Le vol d'un bord à l'autre, en ondulant un peu ; ou la fuite, après un clic ; rien s'il est passé.
@@ -586,7 +632,7 @@ function flyerMarkup(flyer: Flyer | undefined, now: number): { svg: string; styl
   const s = flyer.scale.toFixed(2)
   const sx = flyer.toRight ? s : `-${s}`
   const dir = flyer.toRight ? 1 : -1
-  const place = (x: number, y: number) => `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) scale(${sx}, ${s})`
+  const place = (x: number, y: number) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sx}, ${s})`
   const members = flyer.members.map((m, i) => `<g class="m${i}">${species.draw(Math.round(m.x), Math.round(m.y), m.anim)}</g>`).join('')
   const art = `<g class="loopy">${members}</g>`
   let style: string
@@ -596,7 +642,10 @@ function flyerMarkup(flyer: Flyer | undefined, now: number): { svg: string; styl
     const at = (t: number) => from + (to - from) * t
     style = `.fly { opacity: 0; animation: fly ${(flyer.durationMs / 1000).toFixed(1)}s linear ${(-elapsed / 1000).toFixed(2)}s both; }
 @keyframes fly {
-${WOBBLE.map(([t, dy]) => `${t * 100}% { opacity: 1; transform: ${place(at(t), flyer.y + dy)}; }`).join('\n')}
+${Array.from({ length: FLIGHT_STEPS + 1 }, (_, i) => {
+  const t = i / FLIGHT_STEPS
+  return `${(100 * t).toFixed(2)}% { opacity: 1; transform: ${place(at(t), flyer.y + wobble(t))}; }`
+}).join('\n')}
 }`
   } else {
     // La fuite : le groupe file vers le haut et chacun s'écarte de son côté, en battant des ailes plus vite.
@@ -625,12 +674,173 @@ ${path}
 }
 ${scatter}
 ${loop}
-.fly .flapA, .fly .flapB, .fly .flapC { animation-duration: 0.36s; }
-.fly .batflap { animation-duration: 0.34s; }`
+${hurry('.fly', since)}
+.fly .bat1, .fly .bat2, .fly .bat3 { animation: batwing 0.18s ease-in-out ${since.toFixed(2)}s infinite alternate; }
+.fly .batlift { animation-name: batlift; }`
   }
   const n = flyer.members.length
   const label = n === 1 ? species.name : `${n} ${species.plural}`
   return { svg: `<g class="fly">${art}</g>`, style, label }
+}
+
+// --- Les oiseaux qui se posent sur le navire ---
+// Tout est dans le repère du navire : (0, 0) est le milieu de sa ligne de flottaison.
+
+// Au repos, les pattes sur (0, 0) : la mouette, ailes repliées, regarde vers la droite ; la chauve-souris pend en dessous.
+const GULL_REST = `<path d="M-1 -5 L-1 0 M3 -5 L3 0" stroke="#3f4f6b" stroke-width="1.2"/>
+<path d="M-15 -3 L-9 -7 Q-3 -13.5 4 -14 Q6 -19 10 -18 L15 -16 L11 -14.6 Q10.5 -7 4 -4.4 Q-4 -2.6 -9 -4.4 Z" fill="#4a5d7c"/>
+<path d="M-17 -4.6 Q-7 -12.6 4 -12 Q3 -6.4 -5 -5.6 Z" fill="#5a6f90"/><path d="M-17 -4.6 Q-13 -8 -9 -9.8 L-8 -5.4 Z" fill="#222f48"/>`
+const BAT_REST = `<g transform="scale(1.35)" fill="#04080f"><path d="M-1.4 0 L1.4 0 Q7.4 2.5 6.6 8.5 L5.2 14.5 L3.2 11.6 L0 13 L-3.2 11.6 L-5.2 14.5 L-6.6 8.5 Q-7.4 2.5 -1.4 0 Z"/>
+<circle cy="14.2" r="2.7"/><path d="M-2.6 14.4 L-3.9 19.6 L-0.6 16.6 Z M2.6 14.4 L3.9 19.6 L0.6 16.6 Z"/><path d="M0.6 1 Q2.6 6.5 -1 12.4" fill="none" stroke="#1a3054" stroke-width="0.7"/></g>`
+
+// Les perchoirs : le bout des vergues et le beaupré ; les chauves-souris pendent là où le ciel est derrière elles.
+const PERCHES = {
+  gull: [[-42, -73.8], [-11, -88.8], [40, -77.8], [74, -31.5]],
+  bat: [[68, -26.5], [-18, -86.8]],
+} as const
+const PERCH_SCALE = { gull: 0.5, bat: 0.6 } as const
+
+type PerchBird = {
+  x: number
+  y: number
+  from: 1 | -1 // le côté d'où il arrive : 1, la droite
+  to: 1 | -1 // le côté vers où il repart
+  startX: number
+  delayMs: number
+  arriveMs: number
+  looksRight: boolean
+}
+
+type Perch = {
+  kind: 'gull' | 'bat'
+  startedAt: number
+  leaveAt: number
+  isFleeing: boolean // partis à cause d'un clic, et non d'eux-mêmes
+  birds: readonly PerchBird[]
+}
+
+function newPerch(now: number): Perch {
+  const kind = random() < 2 / 3 ? 'gull' : 'bat'
+  const spots = [...PERCHES[kind]].map(spot => ({ spot, rank: random() })).sort((a, b) => a.rank - b.rank)
+  const count = kind === 'gull' ? pick([1, 1, 2, 2, 3], 1) : pick([1, 1, 2], 1)
+  const side = () => (random() < 0.5 ? 1 : -1)
+  const from = side()
+  const to = side()
+  const birds = spots.slice(0, count).map(({ spot: [x, y] }, i): PerchBird => ({
+    x, y, from, to,
+    startX: from * (600 + random() * 140),
+    delayMs: i * (1200 + random() * 1500),
+    arriveMs: 9000 + random() * 2000,
+    looksRight: random() < 0.5,
+  }))
+  const landed = Math.max(...birds.map(b => b.delayMs + b.arriveMs))
+  return { kind, startedAt: now, leaveAt: now + landed + 40000 + random() * 50000, isFleeing: false, birds }
+}
+
+// Entre deux départs, et la durée d'un départ.
+const leaveGapMs = (perch: Perch) => (perch.isFleeing ? 120 : 700)
+const leaveMs = (perch: Perch) => (perch.isFleeing ? 3500 : 8000)
+const perchEndsAt = (perch: Perch) => perch.leaveAt + (perch.birds.length - 1) * leaveGapMs(perch) + leaveMs(perch)
+
+// Où en est un oiseau de son arrivée : 0, pas encore parti ; 1, posé.
+function landing(perch: Perch, bird: PerchBird, at: number): number {
+  return Math.min(1, Math.max(0, (at - perch.startedAt - bird.delayMs) / bird.arriveMs))
+}
+
+type Pose = { x: number; y: number; scale: number }
+
+// L'arrivée : il descend du ciel en ralentissant, passe un peu sous le perchoir et remonte s'y poser.
+function arrival(perch: Perch, bird: PerchBird, p: number): Pose {
+  const e = 1 - (1 - p) ** 1.8
+  const height = bird.y + 740
+  return {
+    x: bird.startX + (bird.x - bird.startX) * e,
+    y: bird.y - height * (1 - e) + 0.36 * height * Math.sin(Math.PI * e),
+    scale: 0.9 + (PERCH_SCALE[perch.kind] - 0.9) * e,
+  }
+}
+
+// Le départ : il prend de la vitesse vers le haut ; une chauve-souris se laisse d'abord tomber.
+function departure(perch: Perch, start: Pose, to: number, u: number): Pose {
+  const q = u ** (perch.isFleeing ? 1.2 : 1.6)
+  const drop = perch.kind === 'bat' ? 14 * Math.sin(Math.PI * Math.min(1, 5 * u)) : 0
+  return {
+    x: start.x + to * (perch.isFleeing ? 480 : 620) * q,
+    y: start.y + (-760 - start.y) * q + drop,
+    scale: start.scale + (0.9 - start.scale) * q,
+  }
+}
+
+const PERCH_STEPS = 24
+
+function perchKeyframes(name: string, facing: number, pose: (t: number) => Pose): string {
+  const steps = Array.from({ length: PERCH_STEPS + 1 }, (_, i) => {
+    const t = i / PERCH_STEPS
+    const { x, y, scale } = pose(t)
+    return `${(100 * t).toFixed(2)}% { transform: translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(facing * scale).toFixed(3)}, ${scale.toFixed(3)}); }`
+  })
+  return `@keyframes ${name} {\n${steps.join('\n')}\n}`
+}
+
+// Les oiseaux du navire à cet instant. L'arrivée et le repos sont un seul dessin ; le départ en est un autre.
+function perchMarkup(perch: Perch | undefined, now: number): { flying: string; resting: string; style: string; label: string } {
+  const none = { flying: '', resting: '', style: '', label: '' }
+  if (perch === undefined || now >= perchEndsAt(perch)) {
+    return none
+  }
+  const isLeaving = now >= perch.leaveAt
+  const anims = perch.kind === 'gull' ? ['flapA', 'flapB', 'flapC'] : ['flut1', 'flut2', 'flut3']
+  const restScale = PERCH_SCALE[perch.kind]
+  let flyingSvg = ''
+  let restingSvg = ''
+  let style = isLeaving && perch.kind === 'gull' ? `${hurry('.perch', (perch.leaveAt - now) / 1000)}\n` : ''
+  perch.birds.forEach((bird, i) => {
+    const beat = anims[i % anims.length] ?? ''
+    // En vol, le corps est au-dessus du perchoir (mouette) ou en dessous (chauve-souris), comme au repos.
+    const flying = perch.kind === 'gull' ? GULL(0, -8, beat) : BAT(0, 10, beat)
+    const idle = perch.kind === 'bat' ? 'dangle' : i % 2 === 0 ? 'perkA' : 'perkB'
+    const resting = `<g class="${idle}">${perch.kind === 'gull' ? GULL_REST : BAT_REST}</g>`
+    const restAt = `translate(${bird.x} ${bird.y}) scale(${bird.looksRight ? restScale : -restScale} ${restScale})`
+    let motion: string
+    let flyingPose: string
+    let restingPose: string
+
+    if (!isLeaving) {
+      const begins = (perch.startedAt + bird.delayMs - now) / 1000
+      const lands = begins + bird.arriveMs / 1000
+      motion = `perch${i} ${(bird.arriveMs / 1000).toFixed(2)}s linear ${begins.toFixed(2)}s both`
+      flyingPose = `poseOff 0.25s linear ${lands.toFixed(2)}s both`
+      restingPose = `poseOn 0.25s linear ${lands.toFixed(2)}s both`
+      style += `${perchKeyframes(`perch${i}`, -bird.from, t => arrival(perch, bird, t))}\n`
+    } else {
+      const p = landing(perch, bird, perch.leaveAt)
+      if (p <= 0) {
+        return // il n'était pas encore arrivé dans le ciel : il ne vient plus
+      }
+      const isPosed = p >= 1
+      const to = isPosed ? bird.to : -bird.from // surpris en vol, il continue tout droit
+      const start = arrival(perch, bird, p)
+      const leaves = (perch.leaveAt + (isPosed ? i * leaveGapMs(perch) : 0) - now) / 1000
+      motion = `perch${i} ${(leaveMs(perch) / 1000).toFixed(2)}s linear ${leaves.toFixed(2)}s both`
+      flyingPose = isPosed ? `poseOn 0.15s linear ${leaves.toFixed(2)}s both` : 'none'
+      restingPose = `poseOff 0.15s linear ${leaves.toFixed(2)}s both`
+      style += `${perchKeyframes(`perch${i}`, to, t => departure(perch, start, to, t))}\n`
+      if (!isPosed) {
+        flyingSvg += `<g style="animation: ${motion}">${flying}</g>`
+        return
+      }
+    }
+    flyingSvg += `<g style="animation: ${motion}"><g style="animation: ${flyingPose}">${flying}</g></g>`
+    restingSvg += `<g transform="${restAt}"><g style="animation: ${restingPose}">${resting}</g></g>`
+  })
+  if (flyingSvg === '') {
+    return none
+  }
+  const n = perch.birds.length
+  const label = perch.kind === 'gull'
+    ? (n === 1 ? 'une mouette sur le navire' : `${n} mouettes sur le navire`)
+    : (n === 1 ? 'une chauve-souris suspendue au navire' : `${n} chauves-souris suspendues au navire`)
+  return { flying: `<g class="perch">${flyingSvg}</g>`, resting: restingSvg, style, label }
 }
 
 // --- Les effets quand on clique ---
@@ -652,59 +862,125 @@ type Effect = {
 }
 
 const EFFECT_MS: Record<EffectKind, number> = {
-  cannon: 4600, gust: 6000, whale: 7500, shower: 6000, dolphin: 3600, palm: 5000, crash: 3200, flock: 6400, beam: 7000,
+  cannon: 5200, gust: 6600, whale: 9600, shower: 6000, dolphin: 4500, palm: 5000, crash: 3300, flock: 6400, beam: 7000,
 }
 
 // Une animation qui part au début de l'effet, reprise là où elle en est.
 const anim = (name: string, seconds: number, since: number, extra = 0, easing = 'ease-out') =>
   `animation: ${name} ${seconds}s ${easing} ${(extra - since).toFixed(2)}s 1 both;`
 
-// Une gerbe d'eau : quatre gouttes et un rond qui s'élargit.
-function splash(x: number, y: number, since: number, delay: number, color = '#8ea3c2'): string {
-  const drop = (name: string, r: number) =>
-    `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity="0" style="${anim(name, 0.9, since, delay)}"/>`
-  return `<ellipse class="pop" cx="${x}" cy="${y + 2}" rx="18" ry="4" fill="none" stroke="${color}" stroke-width="1.5" opacity="0" style="${anim('ring', 1.1, since, delay)}"/>`
-    + drop('dropA', 2.4) + drop('dropB', 2) + drop('dropC', 2.6) + drop('dropD', 1.8)
+// Une gerbe d'eau : des panaches qui montent et retombent, des gouttes et deux ronds qui s'élargissent.
+function splash(x: number, y: number, since: number, delay: number, size = 1): string {
+  const jets = SPLASH_JETS.map(([angle, h, w, late]) =>
+    `<g transform="rotate(${angle})"><path d="M${-w} 0 Q${-w * 0.5} ${-h * 0.5} -1 ${(-h * 0.92).toFixed(1)} Q0 ${(-h * 1.05).toFixed(1)} 1 ${(-h * 0.92).toFixed(1)} Q${w * 0.5} ${-h * 0.5} ${w} 0 Z" fill="url(#jet)" opacity="0" style="${anim('jet', 1.3, since, delay + late, 'linear')}"/></g>`)
+  const drops = SPLASH_DROPS.map(([, , r], i) =>
+    `<circle r="${r}" fill="#9fb2cf" opacity="0" style="${anim(`drop${i}`, 1 + (i % 3) * 0.15, since, delay + 0.05, 'linear')}"/>`)
+  const rings = [[24, 0], [34, 0.35]].map(([rx = 24, late = 0]) =>
+    `<ellipse rx="${rx}" ry="${(rx * 0.17).toFixed(1)}" fill="none" stroke="#8ea3c2" stroke-width="1.2" opacity="0" style="${anim('ring', 1.8, since, delay + late, 'linear')}"/>`)
+  return `<g transform="translate(${x} ${y}) scale(${size})">${jets.join('')}${drops.join('')}<g transform="translate(0 2)">${rings.join('')}</g></g>`
+}
+
+// Un petit nuage (fumée, brume) : il gonfle, dérive et se dissout.
+type Puff = { x: number; y: number; r: number; dx: number; dy: number; grow: number; seconds: number; delay: number; peak: number }
+function cloud(name: string, puffs: readonly Puff[], since: number): { svg: string; style: string } {
+  const style = puffs.map((p, i) => keyframes(`${name}${i}`, 20, t => {
+    const e = 1 - (1 - t) ** 2.4
+    return `opacity: ${(p.peak * ramp(0, 0.08, t) * (1 - ramp(0.25, 1, t))).toFixed(2)}; transform: translate(${(p.x + p.dx * e).toFixed(1)}px, ${(p.y + p.dy * e).toFixed(1)}px) scale(${(0.35 + p.grow * e).toFixed(2)});`
+  }))
+  const svg = puffs.map((p, i) => `<circle r="${p.r}" fill="url(#smoke)" opacity="0" style="${anim(`${name}${i}`, p.seconds, since, p.delay, 'linear')}"/>`)
+  return { svg: svg.join(''), style: style.join('') }
 }
 
 type EffectParts = { shipFx: string; shipSea: string; sky: string; front: string; isle: string; style: string }
+
+// Le recul du canon : le navire se cabre un peu, puis se balance de moins en moins.
+const RECOIL_KEYFRAMES = keyframes('recoil', 40, t => {
+  const angle = -4.2 * Math.sin(t * 13.3) * Math.exp(-3.4 * t) * ramp(0, 0.03, t) * (1 - ramp(0.85, 1, t))
+  const back = -9 * Math.sin(Math.PI * Math.min(1, t * 2.2)) * Math.exp(-3 * t)
+  return `transform: rotate(${angle.toFixed(2)}deg) translateX(${back.toFixed(1)}px);`
+})
+// La course du boulet : il part de la proue, monte en cloche et retombe 250 plus loin.
+const BALL_KEYFRAMES = keyframes('ball', 24, t =>
+  `opacity: ${t === 0 || t === 1 ? 0 : 1}; transform: translate(${(250 * t).toFixed(1)}px, ${(-2 * t - 264 * t * (1 - t)).toFixed(1)}px);`)
+// L'élan du coup de vent : le navire file en avant, penche, puis revient doucement.
+const SURGE_KEYFRAMES = keyframes('surge', 32, t => {
+  const push = ramp(0, 0.35, t) * (1 - ramp(0.5, 1, t))
+  return `transform: translateX(${(34 * push).toFixed(1)}px) rotate(${((3.4 + 0.8 * Math.sin(t * 22)) * push).toFixed(2)}deg);`
+})
+// La baleine : elle monte, nage, puis plonge ; sa queue sort juste après ; le navire se balance sur sa vague.
+const WHALE_KEYFRAMES = keyframes('swim', 40, t => {
+  const up = ramp(0.02, 0.2, t)
+  const dive = ramp(0.42, 0.62, t)
+  return `opacity: ${t === 1 ? 0 : 1}; transform: translate(${(-40 + 120 * t).toFixed(1)}px, ${(46 * (1 - up) + 58 * dive - 2 * Math.sin(t * 20) * up).toFixed(1)}px) rotate(${(-7 * (1 - up) + 17 * dive).toFixed(1)}deg);`
+}) + keyframes('fluke', 40, t => {
+  const up = ramp(0.44, 0.6, t)
+  const down = ramp(0.76, 0.93, t)
+  return `opacity: ${t === 1 ? 0 : 1}; transform: translate(${(18 * up + 12 * down).toFixed(1)}px, ${(70 * (1 - up) + 74 * down).toFixed(1)}px) rotate(${(-14 * (1 - up) + 9 * down).toFixed(1)}deg);`
+}) + keyframes('lull', 40, t => `transform: rotate(${(1.9 * Math.sin(t * 6 * Math.PI) * ramp(0, 0.2, t) * (1 - ramp(0.45, 1, t))).toFixed(2)}deg);`)
 
 function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
   const out: EffectParts = { shipFx: '', shipSea: '', sky: '', front: '', isle: '', style: '' }
   for (const fx of effects) {
     const since = (now - fx.startedAt) / 1000
     if (fx.kind === 'cannon') {
-      // Coup de canon : éclair et fumée sur le flanc, le navire encaisse le recul, le boulet tombe plus loin.
-      out.style += `.kick { ${anim('kick', 4.5, since)} }\n`
-      out.shipFx += `<circle cx="54" cy="-20" r="34" fill="url(#lamp)" opacity="0" style="${anim('flare', 3, since)}"/>`
-        + `<circle class="pop" cx="68" cy="-9" r="7" fill="#ffcf7a" opacity="0" style="${anim('cflash', 2, since)}"/>`
-        + `<circle class="pop" cx="72" cy="-10" r="9" fill="#5d6a82" opacity="0" style="${anim('puff0', 3.2, since, 0.05)}"/>`
-        + `<circle class="pop" cx="74" cy="-8" r="7" fill="#56627a" opacity="0" style="${anim('puff1', 3, since, 0.12)}"/>`
-        + `<circle class="pop" cx="70" cy="-12" r="8" fill="#4e5a72" opacity="0" style="${anim('puff2', 3.4, since, 0.2)}"/>`
-      // Le boulet, gris clair pour qu'on le voie voler sur le ciel de nuit.
-      out.shipSea += `<g transform="translate(70 -10)"><g opacity="0" style="${anim('ball', 1.05, since, 0.05, 'linear')}">`
-        + `<circle r="7" fill="url(#lamp)" opacity="0.6"/><circle r="3.2" fill="#b8c6dc"/></g></g>`
-      out.shipSea += `<rect class="rise" x="297" y="-48" width="6" height="36" rx="3" fill="#8ea3c2" opacity="0" style="${anim('column', 1.6, since, 1.1)}"/>`
-        + splash(300, -12, since, 1.1) // au-dessus de la première vague, pour qu'on la voie
+      // Coup de canon : une flamme et de la fumée à la proue, un recul amorti ; le boulet vole et tombe dans une gerbe.
+      const smoke = cloud('smoke', [
+        [22, -2, 0.9], [44, -10, 1.2], [70, -8, 1], [36, -26, 1.4], [92, -18, 0.9],
+        [62, -30, 1.3], [16, -18, 1], [84, -40, 1.1], [48, -46, 1.2], [112, -30, 0.8],
+      ].map(([dx = 0, dy = 0, grow = 1], i) => ({ x: 58, y: -12, r: 11, dx, dy, grow, seconds: 3.2 + (i % 4) * 0.35, delay: 0.04 + i * 0.04, peak: 0.62 })), since)
+      out.style += smoke.style + RECOIL_KEYFRAMES + BALL_KEYFRAMES
+        + '@keyframes muzzle { 0% { opacity: 0; transform: scale(0.2, 0.5); } 18% { opacity: 1; transform: scale(1, 1); } 100% { opacity: 0; transform: scale(1.35, 0.7); } }\n'
+        + '@keyframes flare { 0% { opacity: 0; } 8% { opacity: 0.9; } 100% { opacity: 0; } }\n'
+        + `.kick { ${anim('recoil', 5, since, 0, 'linear')} }\n`
+      out.shipFx += `<circle cx="60" cy="-12" r="44" fill="url(#lamp)" opacity="0" style="${anim('flare', 1.1, since)}"/>`
+        + `<g transform="translate(54 -12) rotate(-8)"><g opacity="0" style="${anim('muzzle', 0.5, since)}">`
+        + `<path d="M0 0 Q12 -9 26 -6 L22 -2 L42 0 L22 2 L26 6 Q12 9 0 0 Z" fill="#ffb85c"/><path d="M0 0 Q10 -4 24 0 Q10 4 0 0 Z" fill="#ffe9b8"/></g></g>`
+        + smoke.svg
+      // Le boulet, gris clair pour qu'on le voie voler sur le ciel de nuit, et sa traînée : [retard, rayon, opacité].
+      out.shipSea += `<g transform="translate(60 -12)">`
+        + [[0.16, 1.4, 0.18], [0.11, 1.9, 0.28], [0.06, 2.4, 0.4]].map(([late = 0, r, opacity]) =>
+          `<g opacity="0" style="${anim('ball', 1.5, since, 0.08 + late, 'linear')}"><circle r="${r}" fill="#8ea3c2" opacity="${opacity}"/></g>`).join('')
+        + `<g opacity="0" style="${anim('ball', 1.5, since, 0.08, 'linear')}"><circle r="8" fill="url(#lamp)" opacity="0.45"/><circle r="3.4" fill="#b8c6dc"/></g></g>`
+        + splash(310, -7, since, 1.55)
     } else if (fx.kind === 'gust') {
-      // Coup de vent : les voiles se gonflent, le pavillon claque, le navire gîte et file un peu, puis tout se calme.
-      out.style += `.kick { ${anim('heel', 5.8, since, 0, 'ease-in-out')} }\n`
-        + `.sail { ${anim('swell', 5.4, since, 0, 'ease-in-out')} }\n`
-        + `.flag { animation: flagflap 0.4s ease-in-out ${(-since).toFixed(2)}s 12 alternate both; }\n`
-      out.shipFx += [-80, -55, -30].map((y, i) =>
-        `<line x1="90" y1="${y}" x2="150" y2="${y}" stroke="#5a6f90" stroke-width="1.5" stroke-linecap="round" opacity="0" style="${anim('wind', 1.6, since, i * 0.45, 'linear')}"/>`).join('')
+      // Coup de vent, de l'arrière : des volutes traversent le ciel, les voiles se gonflent, le pavillon claque,
+      // le navire file en avant avec de l'écume à la proue et un sillage, puis tout se calme.
+      const spray = [0.9, 1.3, 1.8, 2.2, 2.7, 3.1]
+      out.style += SURGE_KEYFRAMES
+        + '@keyframes breeze { 0% { opacity: 0; stroke-dashoffset: 34; } 15% { opacity: 0.6; } 75% { opacity: 0.6; } 100% { opacity: 0; stroke-dashoffset: -100; } }\n'
+        + '@keyframes foam { 0% { opacity: 0; } 25% { opacity: 0.75; } 55% { opacity: 0.7; } 100% { opacity: 0; } }\n'
+        + spray.map((_, i) => dropKeyframes(`spray${i}`, 54, -6, 16 + (i % 3) * 9, 14 + ((i * 7) % 12))).join('')
+        + `.kick { ${anim('surge', 6.4, since, 0, 'linear')} }\n`
+        + `.sail { ${anim('swell', 6, since, 0, 'ease-in-out')} }\n`
+        + `.flag { animation: flagflap 0.36s ease-in-out ${(-since).toFixed(2)}s 16 alternate both; }\n`
+      // Chaque volute : [x, y, taille, retard] ; une sur deux s'enroule vers le bas.
+      out.shipSea += [
+        [-250, -118, 1.1, 0], [-200, -74, 1, 0.35], [-120, -128, 1.2, 0.8], [-260, -40, 0.9, 1],
+        [-60, -96, 1, 1.5], [-210, -104, 1.15, 2], [-150, -58, 0.9, 2.5], [-30, -122, 1, 3],
+      ].map(([x, y, size = 1, late], i) =>
+        `<g transform="translate(${x} ${y}) scale(${size} ${i % 2 === 0 ? size : -size})"><path d="M0 0 Q50 -9 105 -1 T205 -3 Q232 -5 233 -19 Q232 -30 221 -29 Q212 -27 215 -19" pathLength="100" fill="none" stroke="#7e93b5" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="34 200" opacity="0" style="${anim('breeze', 1.9, since, late, 'ease-in-out')}"/></g>`).join('')
+      out.shipFx += `<g opacity="0" style="${anim('foam', 5.6, since, 0.4, 'ease-in-out')}"><path d="M38 -1 Q47 -11 62 -10 Q56 -7 70 -5 Q62 -3 74 1 Z" fill="#8ea3c2" opacity="0.75"/>`
+        + `<path d="M-50 -3 Q-80 -7 -112 -3 M-56 0 Q-90 -4 -138 0" fill="none" stroke="#8ea3c2" stroke-width="1.3" stroke-linecap="round" opacity="0.6"/></g>`
+        + spray.map((late, i) => `<circle r="1.5" fill="#9fb2cf" opacity="0" style="${anim(`spray${i}`, 0.8, since, late, 'linear')}"/>`).join('')
     } else if (fx.kind === 'whale') {
-      // Une baleine fait surface près du navire, souffle, replonge et montre sa queue.
-      // Le souffle : un jet qui monte, puis des gouttes qui retombent de chaque côté.
-      const spray = `<rect class="rise" x="-26" y="-53" width="4" height="36" rx="2" fill="#8ea3c2" opacity="0" style="${anim('column', 1.8, since, 1.4)}"/>`
-        + ['dropA', 'dropB', 'dropC', 'dropD', 'dropA', 'dropB'].map((drop, i) =>
-          `<circle cx="-24" cy="-49" r="2.2" fill="#8ea3c2" opacity="0" style="${anim(drop, 1.1, since, 1.6 + i * 0.15)}"/>`).join('')
-      out.shipSea += `<g transform="translate(175 0) scale(0.75)">`
-        + `<clipPath id="whaleclip"><rect x="-200" y="-300" width="400" height="302"/></clipPath>`
-        + `<g clip-path="url(#whaleclip)">`
-        + `<g opacity="0" style="${anim('whaleback', 7, since, 0, 'ease-in-out')}"><path d="M-84 2 Q-64 -14 -24 -17 Q8 -18 30 -12 L40 -22 L44 -10 Q60 -6 72 2 Z" fill="#050b17" stroke="#2e4c78" stroke-width="1.2"/></g>`
-        + `<g transform="translate(78 0)"><g opacity="0" style="${anim('fluke', 7, since, 0, 'ease-in-out')}"><path d="M0 4 L-3 -14 Q-20 -30 -34 -24 Q-16 -20 -1 -10 L1 -10 Q16 -20 34 -24 Q20 -30 3 -14 Z" fill="#050b17" stroke="#2e4c78" stroke-width="1.2"/></g></g>`
-        + `</g>${spray}${splash(80, -12, since, 6.4, '#6f86a8')}</g>`
+      // Une baleine nage dans le sens du navire, souffle, plonge en roulant et lève la queue ; sa vague berce le navire.
+      const mist = cloud('mist', [
+        [-5, -22], [6, -30], [-14, -40], [14, -46], [-24, -54], [24, -58], [0, -50], [-34, -46], [36, -48],
+      ].map(([dx = 0, dy = 0], i) => ({ x: 34, y: -28, r: 7, dx: dx + 5, dy, grow: 0.8 + (i % 3) * 0.25, seconds: 2.2, delay: 1.75 + i * 0.05, peak: 0.8 })), since)
+      const spout = [[-22, 44], [-9, 58], [10, 60], [24, 46], [34, 30], [-32, 28]]
+      const drips = [[-30, -34], [-14, -30], [12, -30], [30, -35]]
+      out.style += mist.style + WHALE_KEYFRAMES
+        + spout.map(([dx = 0, height = 0], i) => dropKeyframes(`spout${i}`, 34, -28, dx, height)).join('')
+        + drips.map(([x = 0, y = 0], i) => keyframes(`drip${i}`, 8, t => `opacity: ${(t === 0 ? 0 : 0.8 * (1 - t)).toFixed(2)}; transform: translate(${x}px, ${(y + 34 * t * t).toFixed(1)}px);`)).join('')
+        + `.kick { ${anim('lull', 7.6, since, 0.6, 'linear')} }\n`
+      out.shipSea += `<g transform="translate(205 0)"><clipPath id="whaleclip"><rect x="-240" y="-300" width="480" height="301"/></clipPath><g clip-path="url(#whaleclip)">`
+        + `<g opacity="0" style="${anim('swim', 8.4, since, 0, 'linear')}"><path d="M-98 26 Q-76 2 -54 -9 Q-58 -18 -64 -22 Q-48 -22 -38 -15 Q-4 -31 40 -27 Q78 -22 94 -4 Q101 8 100 26 Z" fill="url(#skin)" stroke="#4a6a96" stroke-width="1.3"/>`
+        + `<path d="M99 6 Q80 9 58 3" fill="none" stroke="#4a6a96" stroke-width="1" opacity="0.7"/><circle cx="60" cy="-4" r="1.6" fill="#8ea3c2"/></g>`
+        + `<g transform="translate(-28 0)"><g opacity="0" style="${anim('fluke', 8.4, since, 0, 'linear')}"><path d="M-7 26 Q-5 0 -3 -16 Q-14 -32 -46 -36 Q-40 -42 -26 -42 Q-8 -40 0 -28 Q8 -40 26 -42 Q40 -42 46 -36 Q14 -32 3 -16 Q5 0 7 26 Z" fill="url(#skin)" stroke="#4a6a96" stroke-width="1.3"/></g></g></g>`
+        + mist.svg
+        + spout.map((_, i) => `<circle r="1.6" fill="#9fb2cf" opacity="0" style="${anim(`spout${i}`, 1.3, since, 1.75 + i * 0.06, 'linear')}"/>`).join('')
+        + drips.map((_, i) => `<circle r="1.4" fill="#9fb2cf" opacity="0" style="${anim(`drip${i}`, 0.8, since, 5.3 + i * 0.12, 'linear')}"/>`).join('')
+        + splash(2, -6, since, 7.3, 0.62) + '</g>'
     } else if (fx.kind === 'shower') {
       // Pluie d'étoiles filantes.
       fx.seeds.forEach((seed, i) => {
@@ -721,7 +997,7 @@ function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
         + `<g clip-path="url(#dolphinclip${fx.id})">`
         + `<g opacity="0" style="${anim('leap', 2.4, since, 0.1, 'linear')}">`
         + `<path d="M-36 2 Q-18 -14 10 -12 Q26 -10 38 -1 Q26 3 12 4 Q-8 8 -30 6 L-42 14 L-40 3 L-48 -6 Z M-2 -12 L6 -24 L12 -11 Z" fill="#1a3054" stroke="#5a7aa8" stroke-width="1.2"/>`
-        + `</g></g>${splash(-108, 6, since, 0.25, '#6f86a8')}${splash(108, 6, since, 2.2, '#6f86a8')}</g>`
+        + `</g></g>${splash(-108, 6, since, 0.25, 0.65)}${splash(108, 6, since, 2.2, 0.75)}</g>`
     } else if (fx.kind === 'palm') {
       // Coup de vent : les palmiers ploient, des traits de vent passent.
       out.style += `.palms { transform-box: fill-box; transform-origin: 50% 100%; ${anim('sway', 5, since, 0, 'ease-in-out')} }\n`
@@ -729,13 +1005,14 @@ function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
         `<line x1="-30" y1="${y}" x2="30" y2="${y}" stroke="#5a6f90" stroke-width="1.5" stroke-linecap="round" opacity="0" style="${anim('wind', 1.5, since, i * 0.5, 'linear')}"/>`).join('')
     } else if (fx.kind === 'crash') {
       // Une vague s'écrase sur le rocher.
-      out.isle += splash(-60, -6, since, 0) + splash(44, -6, since, 0.45) + splash(-10, -10, since, 0.9)
+      out.isle += splash(-60, -6, since, 0, 0.8) + splash(44, -6, since, 0.45, 0.7) + splash(-10, -8, since, 0.9)
     } else if (fx.kind === 'flock') {
-      // Des oiseaux s'envolent de la grande île.
+      // Des oiseaux s'envolent de la grande île, vers la gauche (d'où le miroir : ils sont dessinés vers la droite).
+      out.style += `${hurry('.isle', -since)}\n`
       const birds = fx.seeds.map((seed, i) => {
         const x = -60 + ((seed * 9973) % 1) * 180
         const y = -96 - ((seed * 7919) % 1) * 30
-        return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(0.6)"><g opacity="0" style="${anim('takeoff', 5, since, i * 0.25, 'ease-in')}">${GULL(0, 0, i % 2 === 0 ? 'flapA' : 'flapB')}</g></g>`
+        return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(0.6)"><g opacity="0" style="${anim('takeoff', 5, since, i * 0.25, 'ease-in')}"><g transform="scale(-1 1)">${GULL(0, 0, i % 2 === 0 ? 'flapA' : 'flapB')}</g></g></g>`
       })
       out.isle += birds.join('')
     } else if (fx.kind === 'beam') {
@@ -787,9 +1064,11 @@ const LOOPS: readonly (readonly [string, number, number])[] = [
   ['sh0', 5, 0], ['sh1', 6, 1.5], ['sh2', 7, 3],
   ['w1', 90, 0], ['w2', 70, 0], ['w3', 55, 0], ['w4', 45, 0],
   ['bob', 18, 0], ['bob2', 14, 1], // aller-retour : deux fois la durée
+  ['perkA', 7, 0], ['perkB', 9, 3], ['dangle', 6.8, 0],
   ['ship', 9, 0], ['lamp', 10, 0], ['shoot', 28, 6], ['beacon', 6, 0],
-  ['flapA', 0.7, 0], ['flapB', 0.75, 0.2], ['flapC', 0.65, 0.45], ['batflap', 0.4, 0],
-  ['glide', 5.2, 0], ['flut1', 3.4, 0], ['flut2', 2.6, 0.4], ['flut3', 3.8, 0.8],
+  ['flapA', 5.6, 0], ['flapB', 6.2, 2.1], ['flapC', 5.1, 3.7],
+  ['bat1', 0.8, 0], ['bat2', 0.72, 0.1], ['bat3', 0.88, 0.3], // aller-retour : deux fois la durée
+  ['glideA', 6.4, 0], ['glideB', 7.6, 1.7], ['flut1', 3.4, 0], ['flut2', 2.6, 0.4], ['flut3', 3.8, 0.8],
 ]
 
 function resumeStyle(nowSeconds: number): string {
@@ -813,6 +1092,7 @@ export const register: Register = (on, options) => {
   const flyerMinutes = Number(options.flyerMinutes ?? 2)
   let island: Island | undefined
   let flyer: Flyer | undefined
+  let perch: Perch | undefined
   // La dernière scène envoyée et ce qu'elle montrait : tant que rien ne change,
   // on renvoie exactement la même, pour que l'app ne la recharge pas (un
   // redimensionnement ou un autre mod qui redessine ne font alors rien bouger).
@@ -864,6 +1144,13 @@ export const register: Register = (on, options) => {
       return island.durationMs
     })
     every(flyerMinutes, now => {
+      // Une fois sur trois, au lieu de traverser le ciel, ils viennent se poser sur le navire.
+      if (random() < 1 / 3) {
+        perch = newPerch(now)
+        // À l'heure du départ, on redessine : le repos laisse place à l'envol.
+        $.clock.after(perch.leaveAt - now + 50, () => $.ui.invalidate('ui.render'))
+        return perchEndsAt(perch) - now
+      }
       flyer = newFlyer(now)
       return flyer.durationMs
     })
@@ -883,23 +1170,27 @@ export const register: Register = (on, options) => {
     const fx = effectsMarkup(effects, now)
     const isle = islandMarkup(island, now, fx.isle)
     const sky = flyerMarkup(flyer, now)
+    const perched = perchMarkup(perch, now)
     const key = [
       isle.svg === '' ? '-' : island?.startedAt,
       sky.svg === '' ? '-' : `${flyer?.startedAt}${flyer?.flee === undefined ? '' : '!'}`,
+      perched.flying === '' || perch === undefined ? '-' : `${perch.startedAt}${now >= perch.leaveAt ? `!${perch.leaveAt}` : ''}`,
       effects.map(f => f.id).join(','),
     ].join('|')
 
     let scene = shown.get(drawing)
 
     if (scene?.key !== key) {
-      const source = sceneMarkup(`${resumeStyle(now / 1000)}\n${isle.style}\n${sky.style}\n${fx.style}`, {
+      const source = sceneMarkup(`${resumeStyle(now / 1000)}\n${isle.style}\n${sky.style}\n${perched.style}\n${fx.style}`, {
         island: isle.svg,
         sky: sky.svg + fx.sky,
         shipFx: fx.shipFx,
         shipSea: fx.shipSea,
+        perched: perched.resting,
+        perch: perched.flying,
         front: fx.front,
       })
-      const extras = [isle.svg === '' ? '' : 'une île qui passe', sky.label].filter(part => part !== '')
+      const extras = [isle.svg === '' ? '' : 'une île qui passe', sky.label, perched.label].filter(part => part !== '')
       const alt = extras.length === 0 ? ALT : `${ALT}, et ${extras.join(' et ')}`
       scene = { key, source, alt }
       shown.set(drawing, scene)
@@ -932,6 +1223,15 @@ export const register: Register = (on, options) => {
       $.clock.after(effect.durationMs + 300, () => $.ui.invalidate('ui.render'))
     }
 
+    // Les oiseaux du navire s'enfuient, posés ou en train d'arriver.
+    const scarePerch = () => {
+      if (perch === undefined || now >= perch.leaveAt) {
+        return
+      }
+      perch = { ...perch, leaveAt: now, isFleeing: true }
+      $.clock.after(perchEndsAt(perch) - now + 300, () => $.ui.invalidate('ui.render'))
+    }
+
     const hit = whatIsAt(at, aspect, now)
     if (hit === 'flyer' && flyer !== undefined) {
       const species = SPECIES[flyer.kind]
@@ -951,16 +1251,24 @@ export const register: Register = (on, options) => {
         }
         $.clock.after(durationMs + 300, () => $.ui.invalidate('ui.render'))
       }
+    } else if (hit === 'perch') {
+      scarePerch()
     } else if (hit === 'moon') {
       start('shower')
     } else if (hit === 'ship') {
+      scarePerch()
       // Tant qu'une réaction joue, un nouveau clic sur le navire attend qu'elle finisse
       // (la couper ferait sauter le navire d'un coup à sa place de départ).
       if (effects.some(f => SHIP_KINDS.includes(f.kind) && now - f.startedAt < f.durationMs)) {
+        $.ui.invalidate('ui.render')
         return next(e)
       }
       // Une réaction au hasard, jamais deux fois la même de suite.
-      const choices = SHIP_KINDS.filter(kind => kind !== lastShipKind)
+      // Si des oiseaux sont juste en train de s'envoler un par un, seulement la baleine : elle berce à peine
+      // le navire, et ceux qui attendent encore leur tour décollent bien de leur perchoir.
+      const isTakingOff = perch !== undefined && !perch.isFleeing && now >= perch.leaveAt
+        && now < perch.leaveAt + (perch.birds.length - 1) * leaveGapMs(perch)
+      const choices = isTakingOff ? (['whale'] as const) : SHIP_KINDS.filter(kind => kind !== lastShipKind)
       const kind = choices[Math.floor(random() * choices.length)] ?? 'cannon'
       lastShipKind = kind
       effects = effects.filter(f => !SHIP_KINDS.includes(f.kind))
@@ -976,7 +1284,7 @@ export const register: Register = (on, options) => {
   })
 
   // Ce qui se trouve sous le point cliqué, du plus proche au plus loin.
-  function whatIsAt(at: { x: number; y: number }, aspect: number, now: number): 'flyer' | 'moon' | 'ship' | 'island' | 'sea' | undefined {
+  function whatIsAt(at: { x: number; y: number }, aspect: number, now: number): 'flyer' | 'perch' | 'moon' | 'ship' | 'island' | 'sea' | undefined {
     const pad = 30 // un clic tombe sur une case de 1/64 de l'écran : on est indulgent
     const group = flyer
     const f = group === undefined ? undefined : SPECIES[group.kind]
@@ -990,6 +1298,18 @@ export const register: Register = (on, options) => {
       })
       if (inside) {
         return 'flyer'
+      }
+    }
+    // Un oiseau en route vers le navire (une fois posé, c'est le navire qu'on touche).
+    const visit = perch
+    if (visit !== undefined && now < visit.leaveAt) {
+      const isNear = visit.birds.some(bird => {
+        const p = landing(visit, bird, now)
+        const pose = arrival(visit, bird, p)
+        return p > 0 && p < 1 && Math.abs(at.x - shipX(aspect) - pose.x) < 20 + pad && Math.abs(at.y - HORIZON - pose.y) < 16 + pad
+      })
+      if (isNear) {
+        return 'perch'
       }
     }
     const moon = moonAt(aspect)

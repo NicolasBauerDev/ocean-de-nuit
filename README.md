@@ -2,9 +2,9 @@
 
 A mod for the Claude desktop app that puts an animated night ocean behind your Claude Code sessions: a moon and its shimmering reflection on the water, twinkling stars, the occasional shooting star, slow rolling waves, and a small ship gently rocking with its lantern lit. The app's colors switch to a deep navy theme to match.
 
-Every few minutes you sail past an island drifting in from the right (a palm islet, a rocky spire, a wooded hill or a lighthouse), and every couple of minutes something crosses the sky: a lone gull, a V of gulls, a few bats skimming the horizon or an albatross. What shows up, how many, and when, is random.
+Every few minutes you sail past an island drifting in from the right (a palm islet, a rocky spire, a wooded hill or a lighthouse), and every couple of minutes something crosses the sky: a lone gull, a V of gulls, a few bats skimming the horizon or an albatross. Now and then gulls land on the ship's yards, or bats hang from its rigging, before flying off again. What shows up, how many, and when, is random.
 
-The scene is clickable (desktop and mobile apps): click the ship for one of its random reactions (a cannon shot, a gust in the sails or a whale surfacing alongside), the moon for a shower of shooting stars, the sea for a leaping dolphin, a bird to scare it off, and a passing island for its own surprise.
+The scene is clickable (desktop and mobile apps): click the ship for one of its random reactions (a cannon shot, a gust in the sails or a whale surfacing alongside), the moon for a shower of shooting stars, the sea for a leaping dolphin, a bird to scare it off (clicking the ship also startles the ones perched on it), and a passing island for its own surprise.
 
 ## Settings
 

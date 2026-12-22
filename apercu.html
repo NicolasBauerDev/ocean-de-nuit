@@ -13,6 +13,20 @@
 <stop offset="0" stop-color="#f3ecd2" stop-opacity="0.32"/>
 <stop offset="1" stop-color="#f3ecd2" stop-opacity="0"/>
 </radialGradient>
+<radialGradient id="smoke">
+<stop offset="0" stop-color="#8391ab" stop-opacity="0.75"/>
+<stop offset="0.55" stop-color="#66748f" stop-opacity="0.45"/>
+<stop offset="1" stop-color="#4e5a72" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="jet" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#b4c4dc" stop-opacity="0.15"/>
+<stop offset="0.5" stop-color="#9fb2cf" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#7f95b8" stop-opacity="0.85"/>
+</linearGradient>
+<linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#0a1628"/>
+<stop offset="1" stop-color="#050b17"/>
+</linearGradient>
 <radialGradient id="lamp">
 <stop offset="0" stop-color="#ffcf7a" stop-opacity="0.7"/>
 <stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/>
@@ -21,6 +35,14 @@
 <stop offset="0" stop-color="#7896c8" stop-opacity="0"/>
 <stop offset="0.5" stop-color="#7896c8" stop-opacity="0.1"/>
 <stop offset="1" stop-color="#7896c8" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="beamL" x1="1" y1="0" x2="0" y2="0">
+<stop offset="0" stop-color="#ffe6a8" stop-opacity="0.22"/>
+<stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="beamR" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0" stop-color="#ffe6a8" stop-opacity="0.22"/>
+<stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/>
 </linearGradient>
 <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0">
 <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
@@ -47,13 +69,21 @@
 .bob { animation: bob 9s ease-in-out infinite alternate; }
 .bob2 { animation: bob 7s ease-in-out 1s infinite alternate; }
 @keyframes bob { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
-.ship { transform-box: fill-box; transform-origin: 50% 100%; animation: rock 9s ease-in-out infinite; }
+/* point fixe : les oiseaux poses, dans un second groupe .ship, tanguent exactement avec lui */
+.ship { transform-origin: 4px 2px; animation: rock 9s ease-in-out infinite; }
 @keyframes rock {
 0%, 100% { transform: rotate(-3deg) translateY(0px); }
 30% { transform: rotate(0.5deg) translateY(-1.5px); }
 55% { transform: rotate(2.8deg) translateY(0.5px); }
 80% { transform: rotate(-0.5deg) translateY(-1px); }
 }
+.perkA { animation: perk 7s ease-in-out infinite; }
+.perkB { animation: perk 9s ease-in-out 3s infinite; }
+@keyframes perk { 0%, 62%, 100% { transform: rotate(0deg); } 68% { transform: rotate(9deg); } 74% { transform: rotate(9deg); } 80% { transform: rotate(-5deg); } 88% { transform: rotate(0deg); } }
+.dangle { animation: dangle 3.4s ease-in-out infinite alternate; }
+@keyframes dangle { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes poseOn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes poseOff { from { opacity: 1; } to { opacity: 0; } }
 .shippos { transform: translate(430px, 615px); }
 @media (max-aspect-ratio: 9/10) {
 .mx, .rx { transform: translateX(-160px); }
@@ -77,57 +107,258 @@
 }
 .beacon { animation: beacon 3s ease-in-out infinite alternate; }
 @keyframes beacon { from { opacity: 0.35; } to { opacity: 1; } }
-.flapA, .flapB, .flapC, .batflap, .glide { transform-box: fill-box; transform-origin: 50% 60%; }
-.flapA { animation: flap 0.7s ease-in-out infinite; }
-.flapB { animation: flap 0.75s ease-in-out 0.2s infinite; }
-.flapC { animation: flap 0.65s ease-in-out 0.45s infinite; }
-@keyframes flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-0.5); } }
-.batflap { animation: batflap 0.4s ease-in-out infinite; }
-@keyframes batflap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.3); } }
-.glide { animation: glide 2.6s ease-in-out infinite alternate; }
-@keyframes glide { from { transform: scaleY(1); } to { transform: scaleY(0.55); } }
+.flapA { animation: cruise 5.6s ease-in-out infinite; }
+.flapB { animation: cruise 6.2s ease-in-out 2.1s infinite; }
+.flapC { animation: cruise 5.1s ease-in-out 3.7s infinite; }
+@keyframes cruise { 0%, 14%, 28%, 42%, 56% { transform: scaleY(1); } 7%, 21%, 35%, 49% { transform: scaleY(-0.65); } 64% { transform: scaleY(0.42); } 92% { transform: scaleY(0.5); } 100% { transform: scaleY(1); } }
+.lift { animation-name: lift; }
+@keyframes lift { 0%, 14%, 28%, 42%, 56% { transform: translateY(1.2px); } 7%, 21%, 35%, 49% { transform: translateY(-1.2px); } 64% { transform: translateY(0px); } 92% { transform: translateY(3px); } 100% { transform: translateY(1.2px); } }
+@keyframes flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-0.65); } }
+.bat1 { animation: batwing 0.4s ease-in-out infinite alternate; }
+.bat2 { animation: batwing 0.36s ease-in-out 0.1s infinite alternate; }
+.bat3 { animation: batwing 0.44s ease-in-out 0.3s infinite alternate; }
+@keyframes batwing { from { transform: rotate(24deg); } to { transform: rotate(-28deg); } }
+.batlift { animation-name: batlift; }
+@keyframes batlift { from { transform: translateY(1.5px); } to { transform: translateY(-1.5px); } }
+.glideA { animation: glide 3.2s ease-in-out infinite alternate; }
+.glideB { animation: glide 3.8s ease-in-out 1.7s infinite alternate; }
+@keyframes glide { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 .flut1 { animation: flut 1.7s ease-in-out infinite alternate; }
 .flut2 { animation: flut 1.3s ease-in-out 0.4s infinite alternate; }
 .flut3 { animation: flut 1.9s ease-in-out 0.8s infinite alternate; }
 @keyframes flut { from { transform: translate(-6px, -5px); } to { transform: translate(5px, 6px); } }
-.tw0 { animation-delay: 0.00s; }
-.tw1 { animation-delay: -6.00s; }
-.tw2 { animation-delay: -3.00s; }
-.sh0 { animation-delay: 0.00s; }
-.sh1 { animation-delay: -4.50s; }
-.sh2 { animation-delay: -4.00s; }
-.w1 { animation-delay: 0.00s; }
-.w2 { animation-delay: 0.00s; }
-.w3 { animation-delay: 0.00s; }
-.w4 { animation-delay: 0.00s; }
-.bob { animation-delay: 0.00s; }
-.bob2 { animation-delay: -13.00s; }
-.ship { animation-delay: 0.00s; }
-.lamp { animation-delay: 0.00s; }
-.shoot { animation-delay: -22.00s; }
-.beacon { animation-delay: 0.00s; }
-.flapA { animation-delay: 0.00s; }
-.flapB { animation-delay: -0.55s; }
-.flapC { animation-delay: -0.20s; }
-.batflap { animation-delay: 0.00s; }
-.glide { animation-delay: 0.00s; }
-.flut1 { animation-delay: 0.00s; }
-.flut2 { animation-delay: -2.20s; }
-.flut3 { animation-delay: -3.00s; }
+.kick { transform-origin: 0px 0px; }
+@keyframes jet {
+0.0% { opacity: 0.00; transform: scale(0.70, 0.000); }
+5.0% { opacity: 0.93; transform: scale(0.73, 0.471); }
+10.0% { opacity: 1.00; transform: scale(0.76, 0.684); }
+15.0% { opacity: 1.00; transform: scale(0.79, 0.824); }
+20.0% { opacity: 1.00; transform: scale(0.82, 0.916); }
+25.0% { opacity: 1.00; transform: scale(0.85, 0.971); }
+30.0% { opacity: 1.00; transform: scale(0.88, 0.997); }
+35.0% { opacity: 1.00; transform: scale(0.91, 0.998); }
+40.0% { opacity: 1.00; transform: scale(0.94, 0.978); }
+45.0% { opacity: 1.00; transform: scale(0.97, 0.941); }
+50.0% { opacity: 1.00; transform: scale(1.00, 0.890); }
+55.0% { opacity: 1.00; transform: scale(1.03, 0.827); }
+60.0% { opacity: 1.00; transform: scale(1.06, 0.753); }
+65.0% { opacity: 0.96; transform: scale(1.09, 0.672); }
+70.0% { opacity: 0.84; transform: scale(1.12, 0.584); }
+75.0% { opacity: 0.68; transform: scale(1.15, 0.491); }
+80.0% { opacity: 0.50; transform: scale(1.18, 0.395); }
+85.0% { opacity: 0.32; transform: scale(1.21, 0.297); }
+90.0% { opacity: 0.16; transform: scale(1.24, 0.197); }
+95.0% { opacity: 0.04; transform: scale(1.27, 0.098); }
+100.0% { opacity: 0.00; transform: scale(1.30, 0.000); }
+}
+@keyframes ring {
+0.0% { opacity: 0.00; transform: scale(0.25); }
+10.0% { opacity: 0.50; transform: scale(0.46); }
+20.0% { opacity: 0.44; transform: scale(0.65); }
+30.0% { opacity: 0.39; transform: scale(0.81); }
+40.0% { opacity: 0.33; transform: scale(0.95); }
+50.0% { opacity: 0.28; transform: scale(1.08); }
+60.0% { opacity: 0.22; transform: scale(1.17); }
+70.0% { opacity: 0.17; transform: scale(1.25); }
+80.0% { opacity: 0.11; transform: scale(1.31); }
+90.0% { opacity: 0.05; transform: scale(1.34); }
+100.0% { opacity: 0.00; transform: scale(1.35); }
+}
+@keyframes drop0 {
+0.0% { opacity: 0.00; transform: translate(0.0px, 0.0px); }
+8.3% { opacity: 0.85; transform: translate(-2.5px, -10.4px); }
+16.7% { opacity: 0.85; transform: translate(-5.0px, -18.9px); }
+25.0% { opacity: 0.85; transform: translate(-7.5px, -25.5px); }
+33.3% { opacity: 0.85; transform: translate(-10.0px, -30.2px); }
+41.7% { opacity: 0.85; transform: translate(-12.5px, -33.1px); }
+50.0% { opacity: 0.85; transform: translate(-15.0px, -34.0px); }
+58.3% { opacity: 0.85; transform: translate(-17.5px, -33.1px); }
+66.7% { opacity: 0.85; transform: translate(-20.0px, -30.2px); }
+75.0% { opacity: 0.85; transform: translate(-22.5px, -25.5px); }
+83.3% { opacity: 0.79; transform: translate(-25.0px, -18.9px); }
+91.7% { opacity: 0.32; transform: translate(-27.5px, -10.4px); }
+100.0% { opacity: 0.00; transform: translate(-30.0px, 0.0px); }
+}
+@keyframes drop1 {
+0.0% { opacity: 0.00; transform: translate(0.0px, 0.0px); }
+8.3% { opacity: 0.85; transform: translate(-1.5px, -14.7px); }
+16.7% { opacity: 0.85; transform: translate(-3.0px, -26.7px); }
+25.0% { opacity: 0.85; transform: translate(-4.5px, -36.0px); }
+33.3% { opacity: 0.85; transform: translate(-6.0px, -42.7px); }
+41.7% { opacity: 0.85; transform: translate(-7.5px, -46.7px); }
+50.0% { opacity: 0.85; transform: translate(-9.0px, -48.0px); }
+58.3% { opacity: 0.85; transform: translate(-10.5px, -46.7px); }
+66.7% { opacity: 0.85; transform: translate(-12.0px, -42.7px); }
+75.0% { opacity: 0.85; transform: translate(-13.5px, -36.0px); }
+83.3% { opacity: 0.79; transform: translate(-15.0px, -26.7px); }
+91.7% { opacity: 0.32; transform: translate(-16.5px, -14.7px); }
+100.0% { opacity: 0.00; transform: translate(-18.0px, 0.0px); }
+}
+@keyframes drop2 {
+0.0% { opacity: 0.00; transform: translate(0.0px, 0.0px); }
+8.3% { opacity: 0.85; transform: translate(-0.6px, -17.7px); }
+16.7% { opacity: 0.85; transform: translate(-1.2px, -32.2px); }
+25.0% { opacity: 0.85; transform: translate(-1.8px, -43.5px); }
+33.3% { opacity: 0.85; transform: translate(-2.3px, -51.6px); }
+41.7% { opacity: 0.85; transform: translate(-2.9px, -56.4px); }
+50.0% { opacity: 0.85; transform: translate(-3.5px, -58.0px); }
+58.3% { opacity: 0.85; transform: translate(-4.1px, -56.4px); }
+66.7% { opacity: 0.85; transform: translate(-4.7px, -51.6px); }
+75.0% { opacity: 0.85; transform: translate(-5.3px, -43.5px); }
+83.3% { opacity: 0.79; transform: translate(-5.8px, -32.2px); }
+91.7% { opacity: 0.32; transform: translate(-6.4px, -17.7px); }
+100.0% { opacity: 0.00; transform: translate(-7.0px, 0.0px); }
+}
+@keyframes drop3 {
+0.0% { opacity: 0.00; transform: translate(0.0px, 0.0px); }
+8.3% { opacity: 0.85; transform: translate(0.7px, -16.5px); }
+16.7% { opacity: 0.85; transform: translate(1.3px, -30.0px); }
+25.0% { opacity: 0.85; transform: translate(2.0px, -40.5px); }
+33.3% { opacity: 0.85; transform: translate(2.7px, -48.0px); }
+41.7% { opacity: 0.85; transform: translate(3.3px, -52.5px); }
+50.0% { opacity: 0.85; transform: translate(4.0px, -54.0px); }
+58.3% { opacity: 0.85; transform: translate(4.7px, -52.5px); }
+66.7% { opacity: 0.85; transform: translate(5.3px, -48.0px); }
+75.0% { opacity: 0.85; transform: translate(6.0px, -40.5px); }
+83.3% { opacity: 0.79; transform: translate(6.7px, -30.0px); }
+91.7% { opacity: 0.32; transform: translate(7.3px, -16.5px); }
+100.0% { opacity: 0.00; transform: translate(8.0px, 0.0px); }
+}
+@keyframes drop4 {
+0.0% { opacity: 0.00; transform: translate(0.0px, 0.0px); }
+8.3% { opacity: 0.85; transform: translate(1.6px, -12.8px); }
+16.7% { opacity: 0.85; transform: translate(3.2px, -23.3px); }
+25.0% { opacity: 0.85; transform: translate(4.8px, -31.5px); }
+33.3% { opacity: 0.85; transform: translate(6.3px, -37.3px); }
+41.7% { opacity: 0.85; transform: translate(7.9px, -40.8px); }
+50.0% { opacity: 0.85; transform: translate(9.5px, -42.0px); }
+58.3% { opacity: 0.85; transform: translate(11.1px, -40.8px); }
+66.7% { opacity: 0.85; transform: translate(12.7px, -37.3px); }
+75.0% { opacity: 0.85; transform: translate(14.3px, -31.5px); }
+83.3% { opacity: 0.79; transform: translate(15.8px, -23.3px); }
+91.7% { opacity: 0.32; transform: translate(17.4px, -12.8px); }
+100.0% { opacity: 0.00; transform: translate(19.0px, 0.0px); }
+}
+@keyframes drop5 {
+0.0% { opacity: 0.00; transform: translate(0.0px, 0.0px); }
+8.3% { opacity: 0.85; transform: translate(2.8px, -9.2px); }
+16.7% { opacity: 0.85; transform: translate(5.5px, -16.7px); }
+25.0% { opacity: 0.85; transform: translate(8.3px, -22.5px); }
+33.3% { opacity: 0.85; transform: translate(11.0px, -26.7px); }
+41.7% { opacity: 0.85; transform: translate(13.8px, -29.2px); }
+50.0% { opacity: 0.85; transform: translate(16.5px, -30.0px); }
+58.3% { opacity: 0.85; transform: translate(19.3px, -29.2px); }
+66.7% { opacity: 0.85; transform: translate(22.0px, -26.7px); }
+75.0% { opacity: 0.85; transform: translate(24.8px, -22.5px); }
+83.3% { opacity: 0.79; transform: translate(27.5px, -16.7px); }
+91.7% { opacity: 0.32; transform: translate(30.3px, -9.2px); }
+100.0% { opacity: 0.00; transform: translate(33.0px, 0.0px); }
+}
+@keyframes drop6 {
+0.0% { opacity: 0.00; transform: translate(0.0px, 0.0px); }
+8.3% { opacity: 0.85; transform: translate(-3.5px, -5.5px); }
+16.7% { opacity: 0.85; transform: translate(-7.0px, -10.0px); }
+25.0% { opacity: 0.85; transform: translate(-10.5px, -13.5px); }
+33.3% { opacity: 0.85; transform: translate(-14.0px, -16.0px); }
+41.7% { opacity: 0.85; transform: translate(-17.5px, -17.5px); }
+50.0% { opacity: 0.85; transform: translate(-21.0px, -18.0px); }
+58.3% { opacity: 0.85; transform: translate(-24.5px, -17.5px); }
+66.7% { opacity: 0.85; transform: translate(-28.0px, -16.0px); }
+75.0% { opacity: 0.85; transform: translate(-31.5px, -13.5px); }
+83.3% { opacity: 0.79; transform: translate(-35.0px, -10.0px); }
+91.7% { opacity: 0.32; transform: translate(-38.5px, -5.5px); }
+100.0% { opacity: 0.00; transform: translate(-42.0px, 0.0px); }
+}
+@keyframes drop7 {
+0.0% { opacity: 0.00; transform: translate(0.0px, 0.0px); }
+8.3% { opacity: 0.85; transform: translate(3.7px, -5.2px); }
+16.7% { opacity: 0.85; transform: translate(7.3px, -9.4px); }
+25.0% { opacity: 0.85; transform: translate(11.0px, -12.8px); }
+33.3% { opacity: 0.85; transform: translate(14.7px, -15.1px); }
+41.7% { opacity: 0.85; transform: translate(18.3px, -16.5px); }
+50.0% { opacity: 0.85; transform: translate(22.0px, -17.0px); }
+58.3% { opacity: 0.85; transform: translate(25.7px, -16.5px); }
+66.7% { opacity: 0.85; transform: translate(29.3px, -15.1px); }
+75.0% { opacity: 0.85; transform: translate(33.0px, -12.8px); }
+83.3% { opacity: 0.79; transform: translate(36.7px, -9.4px); }
+91.7% { opacity: 0.32; transform: translate(40.3px, -5.2px); }
+100.0% { opacity: 0.00; transform: translate(44.0px, 0.0px); }
+}
+
+@keyframes streak { 0% { opacity: 0; transform: translate(0px, 0px); } 8% { opacity: 1; } 100% { opacity: 0; transform: translate(300px, 110px); } }
+@keyframes sway { 0% { transform: skewX(0deg); } 12% { transform: skewX(-16deg); } 30% { transform: skewX(11deg); } 48% { transform: skewX(-7deg); } 66% { transform: skewX(4deg); } 84% { transform: skewX(-2deg); } 100% { transform: skewX(0deg); } }
+@keyframes wind { 0% { opacity: 0; transform: translate(-170px, 0px); } 20% { opacity: 0.5; } 100% { opacity: 0; transform: translate(210px, 0px); } }
+@keyframes sweepL { 0% { opacity: 0; } 15% { opacity: 1; } 32% { opacity: 0; } 62% { opacity: 1; } 79% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes sweepR { 0% { opacity: 0; } 30% { opacity: 0; } 46% { opacity: 1; } 62% { opacity: 0; } 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes takeoff { 0% { opacity: 0; transform: translate(0px, 0px); } 10% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-260px, -300px); } }
+@keyframes leap {
+0.00% { opacity: 0; transform: translate(-140.0px, 70.0px) rotate(-68.5deg); }
+4.17% { opacity: 1; transform: translate(-128.3px, 41.6px) rotate(-66.8deg); }
+8.33% { opacity: 1; transform: translate(-116.7px, 15.6px) rotate(-64.7deg); }
+12.50% { opacity: 1; transform: translate(-105.0px, -7.9px) rotate(-62.3deg); }
+16.67% { opacity: 1; transform: translate(-93.3px, -28.9px) rotate(-59.5deg); }
+20.83% { opacity: 1; transform: translate(-81.7px, -47.4px) rotate(-56.0deg); }
+25.00% { opacity: 1; transform: translate(-70.0px, -63.5px) rotate(-51.8deg); }
+29.17% { opacity: 1; transform: translate(-58.3px, -77.1px) rotate(-46.7deg); }
+33.33% { opacity: 1; transform: translate(-46.7px, -88.2px) rotate(-40.3deg); }
+37.50% { opacity: 1; transform: translate(-35.0px, -96.9px) rotate(-32.4deg); }
+41.67% { opacity: 1; transform: translate(-23.3px, -103.1px) rotate(-23.0deg); }
+45.83% { opacity: 1; transform: translate(-11.7px, -106.8px) rotate(-12.0deg); }
+50.00% { opacity: 1; transform: translate(0.0px, -108.0px) rotate(0.0deg); }
+54.17% { opacity: 1; transform: translate(11.7px, -106.8px) rotate(12.0deg); }
+58.33% { opacity: 1; transform: translate(23.3px, -103.1px) rotate(23.0deg); }
+62.50% { opacity: 1; transform: translate(35.0px, -96.9px) rotate(32.4deg); }
+66.67% { opacity: 1; transform: translate(46.7px, -88.2px) rotate(40.3deg); }
+70.83% { opacity: 1; transform: translate(58.3px, -77.1px) rotate(46.7deg); }
+75.00% { opacity: 1; transform: translate(70.0px, -63.5px) rotate(51.8deg); }
+79.17% { opacity: 1; transform: translate(81.7px, -47.4px) rotate(56.0deg); }
+83.33% { opacity: 1; transform: translate(93.3px, -28.9px) rotate(59.5deg); }
+87.50% { opacity: 1; transform: translate(105.0px, -7.9px) rotate(62.3deg); }
+91.67% { opacity: 1; transform: translate(116.7px, 15.6px) rotate(64.7deg); }
+95.83% { opacity: 1; transform: translate(128.3px, 41.6px) rotate(66.8deg); }
+100.00% { opacity: 0; transform: translate(140.0px, 70.0px) rotate(68.5deg); }
+}
+@keyframes loopy { to { transform: rotate(-360deg); } }
+.sail, .flag { transform-box: fill-box; }
+.sail { transform-origin: 30% 0%; }
+.aft { transform-origin: 100% 50%; }
+.flag { transform-origin: 0% 50%; }
+@keyframes swell { 0% { transform: scale(1, 1); } 22% { transform: scale(1.22, 1.04); } 34% { transform: scale(1.14, 1.03); } 48% { transform: scale(1.22, 1.04); } 70% { transform: scale(1.1, 1.02); } 100% { transform: scale(1, 1); } }
+@keyframes flagflap { from { transform: scale(1, 1) skewY(0deg); } to { transform: scale(0.7, 1) skewY(10deg); } }
 .isle { opacity: 0; animation: isle 120.0s linear -40.00s both; }
 @keyframes isle {
-0% { opacity: 0; transform: translate(1980px, 615px) scale(1.00, 1.00); }
+0% { opacity: 0; transform: translate(1980px, 615px) scale(1.10, 1.10); }
 10% { opacity: 1; }
 90% { opacity: 1; }
-100% { opacity: 0; transform: translate(-380px, 615px) scale(1.00, 1.00); }
+100% { opacity: 0; transform: translate(-380px, 615px) scale(1.10, 1.10); }
 }
-.fly { opacity: 0; animation: fly 33.7s linear -10.12s both; }
+.fly { opacity: 0; animation: fly 32.0s linear -10.00s both; }
 @keyframes fly {
-0% { opacity: 1; transform: translate(1732px, 280px) scale(-1.00, 1.00); }
-25% { transform: translate(1266px, 262px) scale(-1.00, 1.00); }
-50% { transform: translate(800px, 290px) scale(-1.00, 1.00); }
-75% { transform: translate(334px, 268px) scale(-1.00, 1.00); }
-100% { opacity: 1; transform: translate(-132px, 280px) scale(-1.00, 1.00); }
+0.00% { opacity: 1; transform: translate(-143.8px, 320.0px) scale(1.00, 1.00); }
+4.17% { opacity: 1; transform: translate(-65.1px, 313.9px) scale(1.00, 1.00); }
+8.33% { opacity: 1; transform: translate(13.5px, 308.7px) scale(1.00, 1.00); }
+12.50% { opacity: 1; transform: translate(92.2px, 305.2px) scale(1.00, 1.00); }
+16.67% { opacity: 1; transform: translate(170.8px, 304.0px) scale(1.00, 1.00); }
+20.83% { opacity: 1; transform: translate(249.5px, 305.2px) scale(1.00, 1.00); }
+25.00% { opacity: 1; transform: translate(328.1px, 308.7px) scale(1.00, 1.00); }
+29.17% { opacity: 1; transform: translate(406.8px, 313.9px) scale(1.00, 1.00); }
+33.33% { opacity: 1; transform: translate(485.4px, 320.0px) scale(1.00, 1.00); }
+37.50% { opacity: 1; transform: translate(564.1px, 326.1px) scale(1.00, 1.00); }
+41.67% { opacity: 1; transform: translate(642.7px, 331.3px) scale(1.00, 1.00); }
+45.83% { opacity: 1; transform: translate(721.4px, 334.8px) scale(1.00, 1.00); }
+50.00% { opacity: 1; transform: translate(800.0px, 336.0px) scale(1.00, 1.00); }
+54.17% { opacity: 1; transform: translate(878.6px, 334.8px) scale(1.00, 1.00); }
+58.33% { opacity: 1; transform: translate(957.3px, 331.3px) scale(1.00, 1.00); }
+62.50% { opacity: 1; transform: translate(1035.9px, 326.1px) scale(1.00, 1.00); }
+66.67% { opacity: 1; transform: translate(1114.6px, 320.0px) scale(1.00, 1.00); }
+70.83% { opacity: 1; transform: translate(1193.2px, 313.9px) scale(1.00, 1.00); }
+75.00% { opacity: 1; transform: translate(1271.9px, 308.7px) scale(1.00, 1.00); }
+79.17% { opacity: 1; transform: translate(1350.5px, 305.2px) scale(1.00, 1.00); }
+83.33% { opacity: 1; transform: translate(1429.2px, 304.0px) scale(1.00, 1.00); }
+87.50% { opacity: 1; transform: translate(1507.8px, 305.2px) scale(1.00, 1.00); }
+91.67% { opacity: 1; transform: translate(1586.5px, 308.7px) scale(1.00, 1.00); }
+95.83% { opacity: 1; transform: translate(1665.1px, 313.9px) scale(1.00, 1.00); }
+100.00% { opacity: 1; transform: translate(1743.8px, 320.0px) scale(1.00, 1.00); }
 }
 </style>
 <!-- ciel -->
@@ -144,35 +375,52 @@
 <circle cx="1188" cy="172" r="4" fill="#d9d0b2" opacity="0.4"/>
 </g>
 <!-- oiseaux -->
-<g class="fly"><g transform="translate(1 0)"><g class="flapC"><path d="M-16 2 Q-8 -8 0 0 Q8 -8 16 2" fill="none" stroke="#5a6f90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g><g transform="translate(-26 -14)"><g class="flapB"><path d="M-16 2 Q-8 -8 0 0 Q8 -8 16 2" fill="none" stroke="#5a6f90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g><g transform="translate(-28 16)"><g class="flapC"><path d="M-16 2 Q-8 -8 0 0 Q8 -8 16 2" fill="none" stroke="#5a6f90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g><g transform="translate(-58 -24)"><g class="flapA"><path d="M-16 2 Q-8 -8 0 0 Q8 -8 16 2" fill="none" stroke="#5a6f90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g><g transform="translate(-58 31)"><g class="flapC"><path d="M-16 2 Q-8 -8 0 0 Q8 -8 16 2" fill="none" stroke="#5a6f90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>
+<g class="fly"><g class="loopy"><g class="m0"><g transform="translate(0 0)"><g class="flapA lift"><g transform="translate(5 -2)"><path class="flapA" d="M3 0 Q5 -9 -1 -19 Q-5 -10 -4 0 Z" fill="#34455f"/></g><path d="M-16 1.5 L-9 -0.5 Q0 -4.5 8 -3.4 Q11 -5 13.6 -3 L17 -1.6 L13.4 -1 Q9 3 0 3 Q-6 3 -10 1.6 L-16 3.4 Z" fill="#4a5d7c"/><g transform="translate(2 -1.5)"><g class="flapA"><path d="M5 0 Q3 -11 -9 -21 Q-9 -10 -6 0 Z" fill="#5a6f90"/><path d="M-9 -21 L-3.4 -15.6 L-8.9 -14 Z" fill="#222f48"/></g></g></g></g></g><g class="m1"><g transform="translate(-36 -17)"><g class="flapB lift"><g transform="translate(5 -2)"><path class="flapB" d="M3 0 Q5 -9 -1 -19 Q-5 -10 -4 0 Z" fill="#34455f"/></g><path d="M-16 1.5 L-9 -0.5 Q0 -4.5 8 -3.4 Q11 -5 13.6 -3 L17 -1.6 L13.4 -1 Q9 3 0 3 Q-6 3 -10 1.6 L-16 3.4 Z" fill="#4a5d7c"/><g transform="translate(2 -1.5)"><g class="flapB"><path d="M5 0 Q3 -11 -9 -21 Q-9 -10 -6 0 Z" fill="#5a6f90"/><path d="M-9 -21 L-3.4 -15.6 L-8.9 -14 Z" fill="#222f48"/></g></g></g></g></g><g class="m2"><g transform="translate(-34 19)"><g class="flapB lift"><g transform="translate(5 -2)"><path class="flapB" d="M3 0 Q5 -9 -1 -19 Q-5 -10 -4 0 Z" fill="#34455f"/></g><path d="M-16 1.5 L-9 -0.5 Q0 -4.5 8 -3.4 Q11 -5 13.6 -3 L17 -1.6 L13.4 -1 Q9 3 0 3 Q-6 3 -10 1.6 L-16 3.4 Z" fill="#4a5d7c"/><g transform="translate(2 -1.5)"><g class="flapB"><path d="M5 0 Q3 -11 -9 -21 Q-9 -10 -6 0 Z" fill="#5a6f90"/><path d="M-9 -21 L-3.4 -15.6 L-8.9 -14 Z" fill="#222f48"/></g></g></g></g></g><g class="m3"><g transform="translate(-70 -31)"><g class="flapA lift"><g transform="translate(5 -2)"><path class="flapA" d="M3 0 Q5 -9 -1 -19 Q-5 -10 -4 0 Z" fill="#34455f"/></g><path d="M-16 1.5 L-9 -0.5 Q0 -4.5 8 -3.4 Q11 -5 13.6 -3 L17 -1.6 L13.4 -1 Q9 3 0 3 Q-6 3 -10 1.6 L-16 3.4 Z" fill="#4a5d7c"/><g transform="translate(2 -1.5)"><g class="flapA"><path d="M5 0 Q3 -11 -9 -21 Q-9 -10 -6 0 Z" fill="#5a6f90"/><path d="M-9 -21 L-3.4 -15.6 L-8.9 -14 Z" fill="#222f48"/></g></g></g></g></g><g class="m4"><g transform="translate(-66 38)"><g class="flapB lift"><g transform="translate(5 -2)"><path class="flapB" d="M3 0 Q5 -9 -1 -19 Q-5 -10 -4 0 Z" fill="#34455f"/></g><path d="M-16 1.5 L-9 -0.5 Q0 -4.5 8 -3.4 Q11 -5 13.6 -3 L17 -1.6 L13.4 -1 Q9 3 0 3 Q-6 3 -10 1.6 L-16 3.4 Z" fill="#4a5d7c"/><g transform="translate(2 -1.5)"><g class="flapB"><path d="M5 0 Q3 -11 -9 -21 Q-9 -10 -6 0 Z" fill="#5a6f90"/><path d="M-9 -21 L-3.4 -15.6 L-8.9 -14 Z" fill="#222f48"/></g></g></g></g></g></g></g>
 <!-- mer -->
 <rect y="600" width="1600" height="400" fill="url(#sea)"/>
 <!-- ile -->
-<g class="isle"><path d="M-80 0 Q-46 -26 0 -28 Q46 -26 80 0 Z" fill="#0a172e" stroke="#223f68" stroke-width="1.2"/>
-<path d="M-9 -26 L9 -26 L6 -96 L-6 -96 Z" fill="#0a172e" stroke="#223f68" stroke-width="1"/>
-<rect x="-8" y="-108" width="16" height="12" fill="#0a172e" stroke="#223f68" stroke-width="1"/>
-<path d="M-10 -108 L0 -118 L10 -108 Z" fill="#0a172e"/>
-<g class="beacon">
-<circle cx="0" cy="-102" r="26" fill="url(#lamp)"/>
-<circle cx="0" cy="-102" r="3.5" fill="#ffd98f"/>
+<g class="isle"><path d="M-120 0 Q-80 -26 -24 -30 Q30 -34 72 -18 Q98 -8 120 0 Z" fill="#0a172e" stroke="#223f68" stroke-width="1.2"/>
+<g fill="none" stroke="#0a172e" stroke-linecap="round" class="palms">
+<path d="M-14 -30 Q-10 -62 4 -92" stroke-width="5"/>
+<path d="M4 -92 Q-18 -102 -42 -86 M4 -92 Q-6 -112 -30 -116 M4 -92 Q20 -108 42 -104 M4 -92 Q28 -92 44 -74 M4 -92 Q-22 -88 -34 -66" stroke-width="4"/>
+<path d="M38 -24 Q42 -46 54 -66" stroke-width="4"/>
+<path d="M54 -66 Q36 -74 20 -62 M54 -66 Q50 -82 32 -86 M54 -66 Q68 -78 84 -72 M54 -66 Q72 -64 80 -50" stroke-width="3"/>
 </g></g>
 <!-- navire au loin -->
 <g class="shippos">
+
+<g class="kick">
 <g class="ship">
-<path d="M-62 -14 L62 -14 L50 0 L-46 0 Z" fill="#040a16"/>
-<path d="M-62 -14 L-70 -24 L-50 -14 Z" fill="#040a16"/>
-<rect x="-2" y="-92" width="3" height="78" fill="#040a16"/>
-<rect x="-34" y="-70" width="2.5" height="56" fill="#040a16"/>
-<rect x="28" y="-62" width="2.5" height="48" fill="#040a16"/>
-<path d="M-24 -86 Q-4 -76 -24 -54 L22 -54 Q30 -72 22 -86 Z" fill="#060e1d"/>
-<path d="M-52 -64 Q-36 -56 -52 -40 L-14 -40 Q-8 -54 -14 -64 Z" fill="#060e1d"/>
-<path d="M12 -56 Q26 -48 12 -34 L46 -34 Q52 -46 46 -56 Z" fill="#060e1d"/>
-<path d="M0 -92 L18 -88 L0 -84 Z" fill="#060e1d"/>
+<!-- cordages -->
+<path d="M-2 -98 L32 -84 L84 -35 M-2 -98 L-34 -76 L-58 -30 M-34 -76 L-12 -20 M-2 -98 L18 -17 M32 -84 L52 -22" fill="none" stroke="#0a1528" stroke-width="0.8"/>
+<!-- mats et beaupre -->
+<g stroke="#040a16" stroke-linecap="round"><path d="M-2 -15 L-2 -100" stroke-width="3"/><path d="M-34 -18 L-34 -78" stroke-width="2.4"/><path d="M32 -16 L32 -86" stroke-width="2.6"/><path d="M50 -20 L85 -35" stroke-width="2.4"/></g>
+<!-- voiles -->
+<path d="M35 -72 L81 -34 Q62 -34 49 -27 Q48 -50 35 -72 Z" fill="#060e1d"/>
+<path d="M35 -72 L81 -34" stroke="#27446c" stroke-width="0.9"/>
+<path class="sail aft" d="M-35 -50 L-53 -57 Q-53 -42 -59 -31 L-35 -27 Z" fill="#060e1d"/>
+<g class="sail"><path d="M-42 -73 L-26 -73 Q-21 -63 -24 -53 Q-32 -59 -44 -53 Q-39 -63 -42 -73 Z" fill="#060e1d"/><path d="M-26 -73 Q-21 -63 -24 -53" fill="none" stroke="#27446c" stroke-width="0.9"/></g><path d="M-44 -73 L-24 -73" stroke="#040a16" stroke-width="1.6" stroke-linecap="round"/>
+<g class="sail"><path d="M-17 -56 L13 -56 Q21 -40.5 15 -25 Q0 -31 -19 -25 Q-11 -40.5 -17 -56 Z" fill="#060e1d"/><path d="M13 -56 Q21 -40.5 15 -25" fill="none" stroke="#27446c" stroke-width="0.9"/></g><path d="M-19 -56 L15 -56" stroke="#040a16" stroke-width="1.6" stroke-linecap="round"/>
+<g class="sail"><path d="M-13 -88 L9 -88 Q16 -73.5 13 -59 Q0 -65 -17 -59 Q-10 -73.5 -13 -88 Z" fill="#060e1d"/><path d="M9 -88 Q16 -73.5 13 -59" fill="none" stroke="#27446c" stroke-width="0.9"/></g><path d="M-15 -88 L11 -88" stroke="#040a16" stroke-width="1.6" stroke-linecap="round"/>
+<g class="sail"><path d="M21 -50 L43 -50 Q50 -37 45 -24 Q34 -30 19 -24 Q26 -37 21 -50 Z" fill="#060e1d"/><path d="M43 -50 Q50 -37 45 -24" fill="none" stroke="#27446c" stroke-width="0.9"/></g><path d="M19 -50 L45 -50" stroke="#040a16" stroke-width="1.6" stroke-linecap="round"/>
+<g class="sail"><path d="M24 -77 L40 -77 Q46 -65 43 -53 Q34 -59 21 -53 Q27 -65 24 -77 Z" fill="#060e1d"/><path d="M40 -77 Q46 -65 43 -53" fill="none" stroke="#27446c" stroke-width="0.9"/></g><path d="M22 -77 L42 -77" stroke="#040a16" stroke-width="1.6" stroke-linecap="round"/>
+<path class="flag" d="M-2 -101 Q6 -104 12 -100 T25 -100 Q14 -95 -2 -95 Z" fill="#060e1d"/>
+<!-- coque -->
+<path d="M-63 -31 L-38 -27 L-36 -18 Q0 -11 34 -16 L37 -21 L60 -24 Q56 -8 43 2 L-48 2 Q-57 -10 -63 -31 Z" fill="#040a16"/>
+<path d="M-63 -31 L-38 -27 L-36 -18 Q0 -11 34 -16 L37 -21 L60 -24" fill="none" stroke="#27446c" stroke-width="1"/>
+<path d="M-57 -14 Q0 -3 55 -13" fill="none" stroke="#12233f" stroke-width="1"/>
+<g fill="#ffcf7a" opacity="0.6"><rect x="-56" y="-23.5" width="3" height="3.6" rx="0.6"/><rect x="-50.5" y="-22.6" width="3" height="3.6" rx="0.6"/><rect x="-45" y="-21.8" width="3" height="3.6" rx="0.6"/></g>
+<!-- lanterne, a l'arriere -->
+<path d="M-62 -31 L-64 -39" stroke="#040a16" stroke-width="1.6"/>
 <g class="lamp">
-<circle cx="54" cy="-20" r="14" fill="url(#lamp)"/>
-<circle cx="54" cy="-20" r="2.2" fill="#ffd98f"/>
+<circle cx="-64" cy="-41" r="14" fill="url(#lamp)"/>
+<circle cx="-64" cy="-41" r="2.2" fill="#ffd98f"/>
 </g>
+
 </g>
+
+</g>
+<g class="ship"></g>
 </g>
 <!-- brume sur l'horizon -->
 <rect y="560" width="1600" height="90" fill="url(#mist)"/>
@@ -183,4 +431,6 @@
 <g fill="#f3ecd2" class="rx"><rect x="1165" y="615" width="18" height="2.5" rx="1.2" class="sh0"/><rect x="1173.5" y="637" width="25" height="2.5" rx="1.2" class="sh1"/><rect x="1158" y="659" width="32" height="2.5" rx="1.2" class="sh2"/><rect x="1166.5" y="681" width="39" height="2.5" rx="1.2" class="sh0"/><rect x="1151" y="703" width="46" height="2.5" rx="1.2" class="sh1"/><rect x="1159.5" y="725" width="53" height="2.5" rx="1.2" class="sh2"/><rect x="1144" y="747" width="60" height="2.5" rx="1.2" class="sh0"/><rect x="1152.5" y="769" width="67" height="2.5" rx="1.2" class="sh1"/><rect x="1137" y="791" width="74" height="2.5" rx="1.2" class="sh2"/><rect x="1145.5" y="813" width="81" height="2.5" rx="1.2" class="sh0"/><rect x="1130" y="835" width="88" height="2.5" rx="1.2" class="sh1"/><rect x="1138.5" y="857" width="95" height="2.5" rx="1.2" class="sh2"/><rect x="1123" y="879" width="102" height="2.5" rx="1.2" class="sh0"/><rect x="1131.5" y="901" width="109" height="2.5" rx="1.2" class="sh1"/></g>
 <g class="bob2"><path class="w3" d="M0 760 Q120 746 240 760 T480 760 T720 760 T960 760 T1200 760 T1440 760 T1680 760 T1920 760 T2160 760 T2400 760 T2640 760 T2880 760 T3120 760 L3200 1010 L0 1010 Z" fill="#071326" stroke="#16304f" stroke-width="1.4" stroke-opacity="0.8"/></g>
 <g class="bob"><path class="w4" d="M0 880 Q160 858 320 880 T640 880 T960 880 T1280 880 T1600 880 T1920 880 T2240 880 T2560 880 T2880 880 T3200 880 L3200 1010 L0 1010 Z" fill="#040c1a" stroke="#122845" stroke-width="1.6" stroke-opacity="0.7"/></g>
+<!-- effets -->
+
 </svg></body></html>
