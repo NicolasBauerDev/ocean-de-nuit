@@ -3,14 +3,14 @@ import type { Register, ThemeSetArgs } from 'claude-code'
 import { makeColors } from './make-colors.js'
 
 // Océan de nuit : un ciel étoilé, une lune, des vagues lentes et un petit navire.
+// Quand l'app est en mode clair, la même scène passe de jour : un soleil voilé et des nuages.
 const SCENE_NAME = 'ocean-nuit'
 
-// --- Couleurs de l'app, teintées bleu nuit (mode sombre seulement) ---
+// --- Couleurs de l'app, dans ses deux modes : bleu nuit, et bleu de plein jour ---
 const { theme, problems } = makeColors({
   label: 'Océan de nuit',
-  only: 'dark',
-  roles: { accent: '#5aa9e6', danger: '#e06c5a', success: '#5fb37a', warning: '#e0a63a', pro: '#9b7fd4' },
   dark: {
+    roles: { accent: '#5aa9e6', danger: '#e06c5a', success: '#5fb37a', warning: '#e0a63a', pro: '#9b7fd4' },
     gray: {
       anchors: {
         'surface-0': '#0a1424',
@@ -23,7 +23,102 @@ const { theme, problems } = makeColors({
       },
     },
   },
+  light: {
+    roles: { accent: '#2a78ad', danger: '#b94a3a', success: '#38834f', warning: '#9c6a12', pro: '#6a4bb0' },
+    git: { added: '#2f7d45', removed: '#b83a3a', modified: '#8f6410', merged: '#6d4fc0', closed: '#b83a3a', conflicting: '#a8501c', draft: '#56687a' },
+    gray: {
+      anchors: {
+        'surface-0': '#f4f8fa',
+        'surface-1': '#f8fafb',
+        'surface-2': '#fdfefe', // le même que surface-3 : l'app les peint pareil en clair
+        'surface-3': '#fdfefe',
+        'text-primary': '#0f1f2b',
+        'text-secondary': '#36495a',
+        'text-muted': '#485b6a',
+      },
+    },
+  },
 })
+
+// --- Les couleurs de la scène, [de nuit, de jour] ---
+// Le dessin ne connaît que leur nom ; la scène choisit la colonne selon le mode clair ou sombre de l'app.
+const INK = {
+  // Ciel et mer
+  sky0: ['#03070f', '#9fbdd3'],
+  sky1: ['#081329', '#c6d9e3'],
+  sky2: ['#16294a', '#eceee6'],
+  sea0: ['#0c1d38', '#b4ccd6'],
+  sea1: ['#02060d', '#7da3b6'],
+  wave1: ['#0b1b35', '#a9c4d0'],
+  wave2: ['#09172e', '#98b8c7'],
+  crest2: ['#1a3358', '#bcd2dc'],
+  wave3: ['#071326', '#8db0c0'],
+  crest3: ['#16304f', '#b3cdd8'],
+  wave4: ['#040c1a', '#80a6b9'],
+  crest4: ['#122845', '#a8c5d2'],
+  haze: ['#7896c8', '#ffffff'],
+  glint: ['#f3ecd2', '#fffaea'],
+  // Navire
+  hull: ['#040a16', '#5d473c'],
+  plank: ['#12233f', '#86695a'],
+  rope: ['#0a1528', '#8d7b6d'],
+  sail: ['#060e1d', '#f1e9d9'],
+  rim: ['#27446c', '#c7b697'],
+  flag: ['#060e1d', '#b9655a'],
+  window: ['#ffcf7a', '#f3e3bb'],
+  flame: ['#ffd98f', '#f0dcae'],
+  // Îles
+  sand: ['#0a172e', '#e0d3b1'],
+  sandRim: ['#223f68', '#f3ebd4'],
+  trunk: ['#0a172e', '#8f755e'],
+  palm: ['#0a172e', '#5f8b73'],
+  rock: ['#0a172e', '#8c9aa5'],
+  rockRim: ['#223f68', '#b7c3ca'],
+  rockEdge: ['#2a4a74', '#d3dce0'],
+  hill: ['#0a172e', '#86a894'],
+  hillRim: ['#223f68', '#aac4b4'],
+  tree: ['#0a172e', '#6b917c'],
+  islet: ['#0a172e', '#93aa9a'],
+  isletRim: ['#223f68', '#b3c6b8'],
+  tower: ['#0a172e', '#f4eee2'],
+  towerRim: ['#223f68', '#cdc2b1'],
+  roof: ['#0a172e', '#bd6f63'],
+  // Oiseaux
+  wingFar: ['#34455f', '#8898a5'],
+  gull: ['#4a5d7c', '#eef1f1'],
+  wingNear: ['#5a6f90', '#b1bec8'],
+  wingTip: ['#222f48', '#4d5a66'],
+  legs: ['#3f4f6b', '#b08a55'],
+  albatross: ['#4f6385', '#647888'],
+  // Effets ; de jour, l'eau projetée est blanche avec un fin contour bleu, pour se voir sur le ciel comme sur la mer
+  smoke0: ['#8391ab', '#a3b6c2'],
+  smoke1: ['#66748f', '#b1c1cb'],
+  smoke2: ['#4e5a72', '#c3d0d7'],
+  jet0: ['#b4c4dc', '#ffffff'],
+  jet1: ['#9fb2cf', '#ffffff'],
+  jet2: ['#7f95b8', '#eaf3f6'],
+  jetEdge: ['none', '#8fb4c5'],
+  drop: ['#9fb2cf', '#ffffff'],
+  dropEdge: ['none', '#7fa7ba'],
+  foam: ['#8ea3c2', '#eef6f9'],
+  ball: ['#b8c6dc', '#3d3a3c'],
+  ballTrail: ['#8ea3c2', '#7f8d97'],
+  breeze: ['#7e93b5', '#8aa2b1'],
+  gustLine: ['#5a6f90', '#8aa2b1'],
+  whale0: ['#0a1628', '#5c7687'],
+  whale1: ['#050b17', '#465f70'],
+  whaleRim: ['#4a6a96', '#90a8b5'],
+  dolphin: ['#1a3054', '#728b9b'],
+  dolphinRim: ['#5a7aa8', '#51697a'],
+} as const
+
+// Une couleur de la scène, par son nom : C.sail donne « var(--sail) ».
+const C = Object.fromEntries(Object.keys(INK).map(name => [name, `var(--${name})`])) as Record<keyof typeof INK, string>
+const inks = (column: 0 | 1) => Object.entries(INK).map(([name, pair]) => `--${name}: ${pair[column]};`).join(' ')
+
+// Ce qui n'existe que de nuit (les étoiles, les chauves-souris), ou que de jour (les nuages, les hirondelles).
+const night = (svg: string) => `<g class="night">${svg}</g>`
+const day = (svg: string) => `<g class="day">${svg}</g>`
 
 // --- La scène, construite une seule fois ---
 
@@ -68,7 +163,21 @@ function reflection(): string {
   return out
 }
 
+// Les nuages du jour : [x, y, taille, opacité]. Chaque rangée est dessinée deux fois, à 1700 d'écart,
+// pour glisser vers la gauche et recommencer sans que ça se voie.
+type Cloud = readonly [number, number, number, number]
+const NEAR_CLOUDS: readonly Cloud[] = [[120, 210, 1.5, 0.8], [980, 330, 1.25, 0.6], [1420, 250, 1.6, 0.75]]
+const FAR_CLOUDS: readonly Cloud[] = [[620, 130, 1.05, 0.65], [360, 400, 0.85, 0.5]]
+function clouds(row: readonly Cloud[], cls: string, mirrored: boolean): string {
+  const drawn = [0, 1700].flatMap(shift => row.map(([x, y, size, opacity]) =>
+    `<g transform="translate(${x + shift} ${y}) scale(${mirrored ? -size : size} ${size})" opacity="${opacity}">`
+    + `<path d="M-6 2 Q-34 1 -31 -14 Q-28 -29 -8 -27 Q-3 -50 24 -47 Q42 -68 68 -53 Q84 -60 97 -44 Q122 -45 124 -24 Q150 -26 153 -10 Q153 2 130 2 Z" fill="url(#cloud)"/>`
+    + `<path d="M24 -47 Q42 -68 68 -53" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/></g>`))
+  return `<g class="${cls}">${drawn.join('')}</g>`
+}
+
 const STARS = stars()
+const CLOUDS = clouds(NEAR_CLOUDS, 'cl1', false) + clouds(FAR_CLOUDS, 'cl2', true)
 const REFLECTION = reflection()
 const WAVE1 = wave(612, 4, 200)
 const WAVE2 = wave(665, 8, 320)
@@ -77,43 +186,39 @@ const WAVE4 = wave(880, 22, 640)
 
 // --- Le navire ---
 // Posé sur y = 0, la proue à droite : c'est par là qu'il avance (les îles viennent à sa rencontre).
-const SHIP_DARK = '#040a16'
-const SHIP_SAIL = '#060e1d'
-const SHIP_RIM = '#27446c' // le liseré que la lune pose sur les bords
-
 // Une voile carrée sous sa vergue, gonflée vers l'avant : centre, haut, bas, demi-largeurs en haut et en bas, creux.
 function squareSail(cx: number, top: number, bottom: number, halfTop: number, halfBottom: number, belly: number): string {
   const mid = (top + bottom) / 2
   const front = `Q${cx + halfTop + belly} ${mid} ${cx + halfBottom} ${bottom}`
-  return `<g class="sail"><path d="M${cx - halfTop} ${top} L${cx + halfTop} ${top} ${front} Q${cx + 2} ${bottom - 6} ${cx - halfBottom} ${bottom} Q${cx - halfBottom + belly} ${mid} ${cx - halfTop} ${top} Z" fill="${SHIP_SAIL}"/>`
-    + `<path d="M${cx + halfTop} ${top} ${front}" fill="none" stroke="${SHIP_RIM}" stroke-width="0.9"/></g>`
-    + `<path d="M${cx - halfTop - 2} ${top} L${cx + halfTop + 2} ${top}" stroke="${SHIP_DARK}" stroke-width="1.6" stroke-linecap="round"/>`
+  return `<g class="sail"><path d="M${cx - halfTop} ${top} L${cx + halfTop} ${top} ${front} Q${cx + 2} ${bottom - 6} ${cx - halfBottom} ${bottom} Q${cx - halfBottom + belly} ${mid} ${cx - halfTop} ${top} Z" fill="${C.sail}"/>`
+    + `<path d="M${cx + halfTop} ${top} ${front}" fill="none" stroke="${C.rim}" stroke-width="0.9"/></g>`
+    + `<path d="M${cx - halfTop - 2} ${top} L${cx + halfTop + 2} ${top}" stroke="${C.hull}" stroke-width="1.6" stroke-linecap="round"/>`
 }
 
 const SHIP = `<!-- cordages -->
-<path d="M-2 -98 L32 -84 L84 -35 M-2 -98 L-34 -76 L-58 -30 M-34 -76 L-12 -20 M-2 -98 L18 -17 M32 -84 L52 -22" fill="none" stroke="#0a1528" stroke-width="0.8"/>
+<path d="M-2 -98 L32 -84 L84 -35 M-2 -98 L-34 -76 L-58 -30 M-34 -76 L-12 -20 M-2 -98 L18 -17 M32 -84 L52 -22" fill="none" stroke="${C.rope}" stroke-width="0.8"/>
 <!-- mats et beaupre -->
-<g stroke="${SHIP_DARK}" stroke-linecap="round"><path d="M-2 -15 L-2 -100" stroke-width="3"/><path d="M-34 -18 L-34 -78" stroke-width="2.4"/><path d="M32 -16 L32 -86" stroke-width="2.6"/><path d="M50 -20 L85 -35" stroke-width="2.4"/></g>
+<g stroke="${C.hull}" stroke-linecap="round"><path d="M-2 -15 L-2 -100" stroke-width="3"/><path d="M-34 -18 L-34 -78" stroke-width="2.4"/><path d="M32 -16 L32 -86" stroke-width="2.6"/><path d="M50 -20 L85 -35" stroke-width="2.4"/></g>
 <!-- voiles -->
-<path d="M35 -72 L81 -34 Q62 -34 49 -27 Q48 -50 35 -72 Z" fill="${SHIP_SAIL}"/>
-<path d="M35 -72 L81 -34" stroke="${SHIP_RIM}" stroke-width="0.9"/>
-<path class="sail aft" d="M-35 -50 L-53 -57 Q-53 -42 -59 -31 L-35 -27 Z" fill="${SHIP_SAIL}"/>
+<path d="M35 -72 L81 -34 Q62 -34 49 -27 Q48 -50 35 -72 Z" fill="${C.sail}"/>
+<path d="M35 -72 L81 -34" stroke="${C.rim}" stroke-width="0.9"/>
+<path class="sail aft" d="M-35 -50 L-53 -57 Q-53 -42 -59 -31 L-35 -27 Z" fill="${C.sail}"/>
 ${squareSail(-34, -73, -53, 8, 10, 5)}
 ${squareSail(-2, -56, -25, 15, 17, 8)}
 ${squareSail(-2, -88, -59, 11, 15, 7)}
 ${squareSail(32, -50, -24, 11, 13, 7)}
 ${squareSail(32, -77, -53, 8, 11, 6)}
-<path class="flag" d="M-2 -101 Q6 -104 12 -100 T25 -100 Q14 -95 -2 -95 Z" fill="${SHIP_SAIL}"/>
+<path class="flag" d="M-2 -101 Q6 -104 12 -100 T25 -100 Q14 -95 -2 -95 Z" fill="${C.flag}"/>
 <!-- coque -->
-<path d="M-63 -31 L-38 -27 L-36 -18 Q0 -11 34 -16 L37 -21 L60 -24 Q56 -8 43 2 L-48 2 Q-57 -10 -63 -31 Z" fill="${SHIP_DARK}"/>
-<path d="M-63 -31 L-38 -27 L-36 -18 Q0 -11 34 -16 L37 -21 L60 -24" fill="none" stroke="${SHIP_RIM}" stroke-width="1"/>
-<path d="M-57 -14 Q0 -3 55 -13" fill="none" stroke="#12233f" stroke-width="1"/>
-<g fill="#ffcf7a" opacity="0.6"><rect x="-56" y="-23.5" width="3" height="3.6" rx="0.6"/><rect x="-50.5" y="-22.6" width="3" height="3.6" rx="0.6"/><rect x="-45" y="-21.8" width="3" height="3.6" rx="0.6"/></g>
+<path d="M-63 -31 L-38 -27 L-36 -18 Q0 -11 34 -16 L37 -21 L60 -24 Q56 -8 43 2 L-48 2 Q-57 -10 -63 -31 Z" fill="${C.hull}"/>
+<path d="M-63 -31 L-38 -27 L-36 -18 Q0 -11 34 -16 L37 -21 L60 -24" fill="none" stroke="${C.rim}" stroke-width="1"/>
+<path d="M-57 -14 Q0 -3 55 -13" fill="none" stroke="${C.plank}" stroke-width="1"/>
+<g fill="${C.window}" opacity="0.6"><rect x="-56" y="-23.5" width="3" height="3.6" rx="0.6"/><rect x="-50.5" y="-22.6" width="3" height="3.6" rx="0.6"/><rect x="-45" y="-21.8" width="3" height="3.6" rx="0.6"/></g>
 <!-- lanterne, a l'arriere -->
-<path d="M-62 -31 L-64 -39" stroke="${SHIP_DARK}" stroke-width="1.6"/>
+<path d="M-62 -31 L-64 -39" stroke="${C.hull}" stroke-width="1.6"/>
 <g class="lamp">
-<circle cx="-64" cy="-41" r="14" fill="url(#lamp)"/>
-<circle cx="-64" cy="-41" r="2.2" fill="#ffd98f"/>
+<circle class="halo" cx="-64" cy="-41" r="14" fill="url(#lamp)"/>
+<circle cx="-64" cy="-41" r="2.2" fill="${C.flame}"/>
 </g>`
 
 // --- Outils de mouvement ---
@@ -170,47 +275,56 @@ function sceneMarkup(extraStyle: string, parts: Parts): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#03070f"/>
-<stop offset="0.45" stop-color="#081329"/>
-<stop offset="0.6" stop-color="#16294a"/>
+<stop offset="0" stop-color="${C.sky0}"/>
+<stop offset="0.45" stop-color="${C.sky1}"/>
+<stop offset="0.6" stop-color="${C.sky2}"/>
 </linearGradient>
 <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#0c1d38"/>
-<stop offset="1" stop-color="#02060d"/>
+<stop offset="0" stop-color="${C.sea0}"/>
+<stop offset="1" stop-color="${C.sea1}"/>
 </linearGradient>
 <radialGradient id="glow">
 <stop offset="0" stop-color="#f3ecd2" stop-opacity="0.32"/>
 <stop offset="1" stop-color="#f3ecd2" stop-opacity="0"/>
 </radialGradient>
+<radialGradient id="sunglow">
+<stop offset="0" stop-color="#fff3d2" stop-opacity="0.8"/>
+<stop offset="1" stop-color="#fff3d2" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset="0.6" stop-color="#f4f7f8" stop-opacity="0.9"/>
+<stop offset="1" stop-color="#dbe6ec" stop-opacity="0.35"/>
+</linearGradient>
 <radialGradient id="smoke">
-<stop offset="0" stop-color="#8391ab" stop-opacity="0.75"/>
-<stop offset="0.55" stop-color="#66748f" stop-opacity="0.45"/>
-<stop offset="1" stop-color="#4e5a72" stop-opacity="0"/>
+<stop offset="0" stop-color="${C.smoke0}" stop-opacity="0.75"/>
+<stop offset="0.55" stop-color="${C.smoke1}" stop-opacity="0.45"/>
+<stop offset="1" stop-color="${C.smoke2}" stop-opacity="0"/>
 </radialGradient>
 <linearGradient id="jet" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#b4c4dc" stop-opacity="0.15"/>
-<stop offset="0.5" stop-color="#9fb2cf" stop-opacity="0.6"/>
-<stop offset="1" stop-color="#7f95b8" stop-opacity="0.85"/>
+<stop offset="0" stop-color="${C.jet0}" stop-opacity="0.15"/>
+<stop offset="0.5" stop-color="${C.jet1}" stop-opacity="0.6"/>
+<stop offset="1" stop-color="${C.jet2}" stop-opacity="0.85"/>
 </linearGradient>
 <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#0a1628"/>
-<stop offset="1" stop-color="#050b17"/>
+<stop offset="0" stop-color="${C.whale0}"/>
+<stop offset="1" stop-color="${C.whale1}"/>
 </linearGradient>
 <radialGradient id="lamp">
 <stop offset="0" stop-color="#ffcf7a" stop-opacity="0.7"/>
 <stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/>
 </radialGradient>
 <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#7896c8" stop-opacity="0"/>
-<stop offset="0.5" stop-color="#7896c8" stop-opacity="0.1"/>
-<stop offset="1" stop-color="#7896c8" stop-opacity="0"/>
+<stop offset="0" stop-color="${C.haze}" stop-opacity="0"/>
+<stop offset="0.5" stop-color="${C.haze}" stop-opacity="0.1"/>
+<stop offset="1" stop-color="${C.haze}" stop-opacity="0"/>
 </linearGradient>
 <linearGradient id="beamL" x1="1" y1="0" x2="0" y2="0">
-<stop offset="0" stop-color="#ffe6a8" stop-opacity="0.22"/>
+<stop class="ray" offset="0" stop-color="#ffe6a8" stop-opacity="0.22"/>
 <stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/>
 </linearGradient>
 <linearGradient id="beamR" x1="0" y1="0" x2="1" y2="0">
-<stop offset="0" stop-color="#ffe6a8" stop-opacity="0.22"/>
+<stop class="ray" offset="0" stop-color="#ffe6a8" stop-opacity="0.22"/>
 <stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/>
 </linearGradient>
 <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0">
@@ -219,6 +333,16 @@ function sceneMarkup(extraStyle: string, parts: Parts): string {
 </linearGradient>
 </defs>
 <style>
+/* la nuit, puis le jour en mode clair ; ce qui est cache continue de bouger, pour ne pas sauter au changement */
+svg { ${inks(0)} }
+.day { visibility: hidden; }
+@media (prefers-color-scheme: light) {
+svg { ${inks(1)} }
+.day { visibility: visible; }
+.night { visibility: hidden; }
+.halo { opacity: 0.3; }
+.ray { stop-opacity: 0.7; }
+}
 .tw0 { animation: tw 6s ease-in-out infinite; }
 .tw1 { animation: tw 8s ease-in-out 2s infinite; }
 .tw2 { animation: tw 7s ease-in-out 4s infinite; }
@@ -253,6 +377,9 @@ function sceneMarkup(extraStyle: string, parts: Parts): string {
 @keyframes dangle { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
 @keyframes poseOn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes poseOff { from { opacity: 1; } to { opacity: 0; } }
+.cl1 { animation: drift 420s linear infinite; }
+.cl2 { animation: drift 300s linear infinite; }
+@keyframes drift { to { transform: translateX(-1700px); } }
 .shippos { transform: translate(430px, 615px); }
 @media (max-aspect-ratio: 9/10) {
 .mx, .rx { transform: translateX(-160px); }
@@ -295,6 +422,11 @@ function sceneMarkup(extraStyle: string, parts: Parts): string {
 .flut1 { animation: flut 1.7s ease-in-out infinite alternate; }
 .flut2 { animation: flut 1.3s ease-in-out 0.4s infinite alternate; }
 .flut3 { animation: flut 1.9s ease-in-out 0.8s infinite alternate; }
+.sw1 { animation: swift 2.6s ease-in-out infinite; }
+.sw2 { animation: swift 2.2s ease-in-out 0.5s infinite; }
+.sw3 { animation: swift 3s ease-in-out 1.1s infinite; }
+@keyframes swift { 0%, 16%, 32%, 48%, 100% { transform: scaleY(1); } 8%, 24%, 40% { transform: scaleY(0.3); } 72% { transform: scaleY(0.86); } }
+@keyframes bow { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 0.38; } }
 @keyframes flut { from { transform: translate(-6px, -5px); } to { transform: translate(5px, 6px); } }
 .kick { transform-origin: 0px 0px; }
 ${SPLASH_KEYFRAMES}
@@ -316,6 +448,7 @@ ${extraStyle}
 </style>
 <!-- ciel -->
 <rect width="1600" height="1000" fill="url(#sky)"/>
+<g class="night">
 <g fill="#dfe8ff">${STARS}</g>
 <!-- etoile filante -->
 <line x1="260" y1="110" x2="360" y2="146" stroke="url(#trail)" stroke-width="2" stroke-linecap="round" opacity="0" class="shoot"/>
@@ -326,6 +459,18 @@ ${extraStyle}
 <circle cx="1166" cy="178" r="9" fill="#d9d0b2" opacity="0.5"/>
 <circle cx="1196" cy="204" r="6" fill="#d9d0b2" opacity="0.45"/>
 <circle cx="1188" cy="172" r="4" fill="#d9d0b2" opacity="0.4"/>
+</g>
+</g>
+<g class="day">
+<!-- soleil voile -->
+<g class="mx">
+<circle cx="1180" cy="190" r="300" fill="url(#sunglow)"/>
+<circle cx="1180" cy="190" r="110" fill="url(#sunglow)"/>
+<circle cx="1180" cy="190" r="50" fill="#fff6de"/>
+</g>
+<!-- nuages, et bancs de brume loin sur l'horizon -->
+${CLOUDS}
+<g fill="#ffffff" opacity="0.45"><ellipse cx="300" cy="574" rx="330" ry="9"/><ellipse cx="940" cy="560" rx="260" ry="7"/><ellipse cx="1360" cy="580" rx="300" ry="10"/></g>
 </g>
 <!-- oiseaux -->
 ${parts.sky}
@@ -348,12 +493,12 @@ ${parts.shipFx}
 <!-- brume sur l'horizon -->
 <rect y="560" width="1600" height="90" fill="url(#mist)"/>
 <!-- vagues -->
-<path class="w1" d="${WAVE1}" fill="#0b1b35"/>
-<g class="bob"><path class="w2" d="${WAVE2}" fill="#09172e" stroke="#1a3358" stroke-width="1.2"/></g>
-<!-- reflet de la lune -->
-<g fill="#f3ecd2" class="rx">${REFLECTION}</g>
-<g class="bob2"><path class="w3" d="${WAVE3}" fill="#071326" stroke="#16304f" stroke-width="1.4" stroke-opacity="0.8"/></g>
-<g class="bob"><path class="w4" d="${WAVE4}" fill="#040c1a" stroke="#122845" stroke-width="1.6" stroke-opacity="0.7"/></g>
+<path class="w1" d="${WAVE1}" fill="${C.wave1}"/>
+<g class="bob"><path class="w2" d="${WAVE2}" fill="${C.wave2}" stroke="${C.crest2}" stroke-width="1.2"/></g>
+<!-- reflet de la lune ou du soleil -->
+<g fill="${C.glint}" class="rx">${REFLECTION}</g>
+<g class="bob2"><path class="w3" d="${WAVE3}" fill="${C.wave3}" stroke="${C.crest3}" stroke-width="1.4" stroke-opacity="0.8"/></g>
+<g class="bob"><path class="w4" d="${WAVE4}" fill="${C.wave4}" stroke="${C.crest4}" stroke-width="1.6" stroke-opacity="0.7"/></g>
 <!-- effets -->
 ${parts.front}
 </svg>`
@@ -362,36 +507,36 @@ ${parts.front}
 // --- Les îles qui passent ---
 
 // Chaque dessin a sa base sur y = 0 et s'élève vers le haut (y négatif).
-const ISLE_FILL = '#0a172e'
-const ISLE_RIM = '#223f68'
-
 const ISLANDS: readonly string[] = [
-  // Îlot avec deux palmiers
-  `<path d="M-120 0 Q-80 -26 -24 -30 Q30 -34 72 -18 Q98 -8 120 0 Z" fill="${ISLE_FILL}" stroke="${ISLE_RIM}" stroke-width="1.2"/>
-<g fill="none" stroke="${ISLE_FILL}" stroke-linecap="round" class="palms">
-<path d="M-14 -30 Q-10 -62 4 -92" stroke-width="5"/>
+  // Îlot avec deux palmiers ; de jour, de l'herbe sur le sable
+  `<path d="M-120 0 Q-80 -26 -24 -30 Q30 -34 72 -18 Q98 -8 120 0 Z" fill="${C.sand}" stroke="${C.sandRim}" stroke-width="1.2"/>
+<path class="day" d="M-84 -14 Q-50 -30 -22 -29 Q26 -33 66 -18 Q40 -20 14 -17 Q-34 -20 -84 -14 Z" fill="#8fb09a"/>
+<g fill="none" stroke="${C.palm}" stroke-linecap="round" class="palms">
+<path d="M-14 -30 Q-10 -62 4 -92" stroke="${C.trunk}" stroke-width="5"/>
 <path d="M4 -92 Q-18 -102 -42 -86 M4 -92 Q-6 -112 -30 -116 M4 -92 Q20 -108 42 -104 M4 -92 Q28 -92 44 -74 M4 -92 Q-22 -88 -34 -66" stroke-width="4"/>
-<path d="M38 -24 Q42 -46 54 -66" stroke-width="4"/>
+<path d="M38 -24 Q42 -46 54 -66" stroke="${C.trunk}" stroke-width="4"/>
 <path d="M54 -66 Q36 -74 20 -62 M54 -66 Q50 -82 32 -86 M54 -66 Q68 -78 84 -72 M54 -66 Q72 -64 80 -50" stroke-width="3"/>
 </g>`,
-  // Rocher pointu
-  `<path d="M-96 0 L-66 -22 L-44 -18 L-24 -66 L-4 -60 L12 -98 L30 -52 L52 -42 L72 -16 L100 0 Z" fill="${ISLE_FILL}" stroke="${ISLE_RIM}" stroke-width="1.2"/>
-<path d="M12 -98 L30 -52 L52 -42" fill="none" stroke="#2a4a74" stroke-width="1.4" opacity="0.7"/>`,
+  // Rocher pointu ; de jour, une face au soleil
+  `<path d="M-96 0 L-66 -22 L-44 -18 L-24 -66 L-4 -60 L12 -98 L30 -52 L52 -42 L72 -16 L100 0 Z" fill="${C.rock}" stroke="${C.rockRim}" stroke-width="1.2"/>
+<path class="day" d="M12 -98 L30 -52 L52 -42 L72 -16 L100 0 L34 0 L20 -40 Z" fill="#a3b0b9"/>
+<path d="M12 -98 L30 -52 L52 -42" fill="none" stroke="${C.rockEdge}" stroke-width="1.4" opacity="0.7"/>`,
   // Grande île à collines, avec des arbres
-  `<path d="M-270 0 Q-220 -40 -160 -46 Q-110 -92 -46 -86 Q8 -124 72 -98 Q134 -72 174 -46 Q226 -32 270 0 Z" fill="${ISLE_FILL}" stroke="${ISLE_RIM}" stroke-width="1.2"/>
-<g fill="${ISLE_FILL}">
+  `<path d="M-270 0 Q-220 -40 -160 -46 Q-110 -92 -46 -86 Q8 -124 72 -98 Q134 -72 174 -46 Q226 -32 270 0 Z" fill="${C.hill}" stroke="${C.hillRim}" stroke-width="1.2"/>
+<g fill="${C.tree}">
 <circle cx="-120" cy="-70" r="9"/><circle cx="-104" cy="-76" r="11"/><circle cx="-86" cy="-80" r="8"/>
 <circle cx="-30" cy="-92" r="10"/><circle cx="-14" cy="-100" r="12"/><circle cx="4" cy="-104" r="9"/>
 <circle cx="90" cy="-86" r="10"/><circle cx="108" cy="-80" r="8"/><circle cx="150" cy="-58" r="9"/>
 </g>`,
-  // Îlot avec un phare
-  `<path d="M-80 0 Q-46 -26 0 -28 Q46 -26 80 0 Z" fill="${ISLE_FILL}" stroke="${ISLE_RIM}" stroke-width="1.2"/>
-<path d="M-9 -26 L9 -26 L6 -96 L-6 -96 Z" fill="${ISLE_FILL}" stroke="${ISLE_RIM}" stroke-width="1"/>
-<rect x="-8" y="-108" width="16" height="12" fill="${ISLE_FILL}" stroke="${ISLE_RIM}" stroke-width="1"/>
-<path d="M-10 -108 L0 -118 L10 -108 Z" fill="${ISLE_FILL}"/>
+  // Îlot avec un phare ; de jour, des bandes rouges
+  `<path d="M-80 0 Q-46 -26 0 -28 Q46 -26 80 0 Z" fill="${C.islet}" stroke="${C.isletRim}" stroke-width="1.2"/>
+<path d="M-9 -26 L9 -26 L6 -96 L-6 -96 Z" fill="${C.tower}" stroke="${C.towerRim}" stroke-width="1"/>
+<path class="day" d="M-8.2 -42 L8.2 -42 L7.4 -58 L-7.4 -58 Z M-6.9 -74 L6.9 -74 L6.3 -88 L-6.3 -88 Z" fill="#c98377"/>
+<rect x="-8" y="-108" width="16" height="12" fill="${C.tower}" stroke="${C.towerRim}" stroke-width="1"/>
+<path d="M-10 -108 L0 -118 L10 -108 Z" fill="${C.roof}"/>
 <g class="beacon">
-<circle cx="0" cy="-102" r="26" fill="url(#lamp)"/>
-<circle cx="0" cy="-102" r="3.5" fill="#ffd98f"/>
+<circle class="halo" cx="0" cy="-102" r="26" fill="url(#lamp)"/>
+<circle cx="0" cy="-102" r="3.5" fill="${C.flame}"/>
 </g>`,
 ]
 
@@ -466,9 +611,9 @@ function islandMarkup(island: Island | undefined, now: number, fx = ''): { svg: 
 // L'aile du fond est plus sombre que celle de devant.
 const GULL = (x: number, y: number, flap: string) =>
   `<g transform="translate(${x} ${y})"><g class="${flap} lift">`
-  + `<g transform="translate(5 -2)"><path class="${flap}" d="M3 0 Q5 -9 -1 -19 Q-5 -10 -4 0 Z" fill="#34455f"/></g>`
-  + `<path d="M-16 1.5 L-9 -0.5 Q0 -4.5 8 -3.4 Q11 -5 13.6 -3 L17 -1.6 L13.4 -1 Q9 3 0 3 Q-6 3 -10 1.6 L-16 3.4 Z" fill="#4a5d7c"/>`
-  + `<g transform="translate(2 -1.5)"><g class="${flap}"><path d="M5 0 Q3 -11 -9 -21 Q-9 -10 -6 0 Z" fill="#5a6f90"/><path d="M-9 -21 L-3.4 -15.6 L-8.9 -14 Z" fill="#222f48"/></g></g>`
+  + `<g transform="translate(5 -2)"><path class="${flap}" d="M3 0 Q5 -9 -1 -19 Q-5 -10 -4 0 Z" fill="${C.wingFar}"/></g>`
+  + `<path d="M-16 1.5 L-9 -0.5 Q0 -4.5 8 -3.4 Q11 -5 13.6 -3 L17 -1.6 L13.4 -1 Q9 3 0 3 Q-6 3 -10 1.6 L-16 3.4 Z" fill="${C.gull}"/>`
+  + `<g transform="translate(2 -1.5)"><g class="${flap}"><path d="M5 0 Q3 -11 -9 -21 Q-9 -10 -6 0 Z" fill="${C.wingNear}"/><path d="M-9 -21 L-3.4 -15.6 L-8.9 -14 Z" fill="${C.wingTip}"/></g></g>`
   + `</g></g>`
 
 // La chauve-souris, de face : un corps à deux oreilles, et deux ailes découpées qui pivotent à l'épaule.
@@ -481,14 +626,21 @@ const BAT = (x: number, y: number, flutter: string) => {
     + `</g></g></g>`
 }
 
+// L'hirondelle prend la place de la chauve-souris quand il fait jour : une queue fourchue, des ailes en faucille.
+const SWALLOW = (x: number, y: number, flutter: string) =>
+  `<g transform="translate(${x} ${y}) rotate(-8) scale(0.85 0.61)"><g class="${flutter}" fill="#4c6072">`
+  + `<path class="${flutter.replace('flut', 'sw')}" d="M6 -3 Q0 -17 -20 -25 Q-11 -12 -8 0 Q-11 12 -20 25 Q0 17 6 3 Z"/>`
+  + `<path d="M20 0 Q14 -4 6 -4 Q-1 -4.6 -8 -3 Q-18 -4 -34 -9 L-19 0 L-34 9 Q-18 4 -8 3 Q-1 4.6 6 4 Q14 4 20 0 Z"/></g></g>`
+
 // L'albatros plane : il penche doucement d'un côté puis de l'autre, sans battre des ailes.
 const ALBATROSS = (x: number, y: number, glide: string) =>
-  `<g transform="translate(${x} ${y})"><g class="${glide}"><path d="M-34 4 Q-18 -6 -4 -1 L0 -3 L4 -1 Q18 -6 34 4 Q18 -1 4 3 L0 5 L-4 3 Q-18 -1 -34 4 Z" fill="#4f6385"/></g></g>`
+  `<g transform="translate(${x} ${y})"><g class="${glide}"><path d="M-34 4 Q-18 -6 -4 -1 L0 -3 L4 -1 Q18 -6 34 4 Q18 -1 4 3 L0 5 L-4 3 Q-18 -1 -34 4 Z" fill="${C.albatross}"/></g></g>`
 
 // Une espèce : son dessin, le nombre d'individus possible, sa hauteur de vol et sa vitesse.
 type Species = {
   name: string
   plural: string
+  byDay?: readonly [string, string] // ce qui passe à sa place quand il fait jour : un seul, plusieurs
   draw: (x: number, y: number, anim: string) => string
   anims: readonly string[]
   counts: readonly number[] // tirées au sort : plus un nombre revient, plus il est fréquent
@@ -505,7 +657,8 @@ const SPECIES: readonly Species[] = [
     counts: [1, 1, 1, 2, 2, 3, 4, 5, 6, 7], low: false, secondsMin: 24, secondsMax: 38, width: 34, height: 30,
   },
   {
-    name: 'une chauve-souris', plural: 'chauves-souris', draw: BAT, anims: ['flut1', 'flut2', 'flut3'],
+    name: 'une chauve-souris', plural: 'chauves-souris', byDay: ['une hirondelle', 'hirondelles'],
+    draw: (x, y, anim) => night(BAT(x, y, anim)) + day(SWALLOW(x, y, anim)), anims: ['flut1', 'flut2', 'flut3'],
     counts: [1, 1, 2, 2, 3, 4, 5], low: true, secondsMin: 18, secondsMax: 26, width: 66, height: 34,
   },
   {
@@ -676,10 +829,12 @@ ${scatter}
 ${loop}
 ${hurry('.fly', since)}
 .fly .bat1, .fly .bat2, .fly .bat3 { animation: batwing 0.18s ease-in-out ${since.toFixed(2)}s infinite alternate; }
-.fly .batlift { animation-name: batlift; }`
+.fly .batlift { animation-name: batlift; }
+.fly .sw1, .fly .sw2, .fly .sw3 { animation: swift 1.1s ease-in-out ${since.toFixed(2)}s infinite; }`
   }
   const n = flyer.members.length
-  const label = n === 1 ? species.name : `${n} ${species.plural}`
+  const byDay = species.byDay === undefined ? '' : ` (de jour, ${n === 1 ? species.byDay[0] : `${n} ${species.byDay[1]}`})`
+  const label = (n === 1 ? species.name : `${n} ${species.plural}`) + byDay
   return { svg: `<g class="fly">${art}</g>`, style, label }
 }
 
@@ -687,11 +842,16 @@ ${hurry('.fly', since)}
 // Tout est dans le repère du navire : (0, 0) est le milieu de sa ligne de flottaison.
 
 // Au repos, les pattes sur (0, 0) : la mouette, ailes repliées, regarde vers la droite ; la chauve-souris pend en dessous.
-const GULL_REST = `<path d="M-1 -5 L-1 0 M3 -5 L3 0" stroke="#3f4f6b" stroke-width="1.2"/>
-<path d="M-15 -3 L-9 -7 Q-3 -13.5 4 -14 Q6 -19 10 -18 L15 -16 L11 -14.6 Q10.5 -7 4 -4.4 Q-4 -2.6 -9 -4.4 Z" fill="#4a5d7c"/>
-<path d="M-17 -4.6 Q-7 -12.6 4 -12 Q3 -6.4 -5 -5.6 Z" fill="#5a6f90"/><path d="M-17 -4.6 Q-13 -8 -9 -9.8 L-8 -5.4 Z" fill="#222f48"/>`
+const GULL_REST = `<path d="M-1 -5 L-1 0 M3 -5 L3 0" stroke="${C.legs}" stroke-width="1.2"/>
+<path d="M-15 -3 L-9 -7 Q-3 -13.5 4 -14 Q6 -19 10 -18 L15 -16 L11 -14.6 Q10.5 -7 4 -4.4 Q-4 -2.6 -9 -4.4 Z" fill="${C.gull}"/>
+<path d="M-17 -4.6 Q-7 -12.6 4 -12 Q3 -6.4 -5 -5.6 Z" fill="${C.wingNear}"/><path d="M-17 -4.6 Q-13 -8 -9 -9.8 L-8 -5.4 Z" fill="${C.wingTip}"/>`
 const BAT_REST = `<g transform="scale(1.35)" fill="#04080f"><path d="M-1.4 0 L1.4 0 Q7.4 2.5 6.6 8.5 L5.2 14.5 L3.2 11.6 L0 13 L-3.2 11.6 L-5.2 14.5 L-6.6 8.5 Q-7.4 2.5 -1.4 0 Z"/>
 <circle cy="14.2" r="2.7"/><path d="M-2.6 14.4 L-3.9 19.6 L-0.6 16.6 Z M2.6 14.4 L3.9 19.6 L0.6 16.6 Z"/><path d="M0.6 1 Q2.6 6.5 -1 12.4" fill="none" stroke="#1a3054" stroke-width="0.7"/></g>`
+
+// L'hirondelle, elle, se pose sur le perchoir où la chauve-souris pend.
+const SWALLOW_REST = `<g transform="translate(0 -2)"><path d="M0 -3 L0 0 M3 -3 L3 0" stroke="#4d5a66" stroke-width="1"/>
+<path d="M-24 7 L-11 -3 Q-5 -11 3 -12.4 Q5 -17 9.4 -16.2 L14 -13.6 L10 -12.4 Q9.6 -5 3 -2.6 Q-3 -1.4 -8 -1.8 L-19 8 L-14 0 Z" fill="#4c6072"/>
+<path d="M9.8 -12.2 Q9.4 -5 3 -2.7 Q5.6 -7 6 -11.4 Z" fill="#e9e2d3"/><path d="M13 -13.4 L9.9 -12.3 L6 -11.4 Q7.6 -14 11 -14.2 Z" fill="#b9705c"/></g>`
 
 // Les perchoirs : le bout des vergues et le beaupré ; les chauves-souris pendent là où le ciel est derrière elles.
 const PERCHES = {
@@ -797,9 +957,11 @@ function perchMarkup(perch: Perch | undefined, now: number): { flying: string; r
   perch.birds.forEach((bird, i) => {
     const beat = anims[i % anims.length] ?? ''
     // En vol, le corps est au-dessus du perchoir (mouette) ou en dessous (chauve-souris), comme au repos.
-    const flying = perch.kind === 'gull' ? GULL(0, -8, beat) : BAT(0, 10, beat)
-    const idle = perch.kind === 'bat' ? 'dangle' : i % 2 === 0 ? 'perkA' : 'perkB'
-    const resting = `<g class="${idle}">${perch.kind === 'gull' ? GULL_REST : BAT_REST}</g>`
+    const flying = perch.kind === 'gull' ? GULL(0, -8, beat) : night(BAT(0, 10, beat)) + day(SWALLOW(0, -8, beat))
+    const perk = i % 2 === 0 ? 'perkA' : 'perkB'
+    const resting = perch.kind === 'gull'
+      ? `<g class="${perk}">${GULL_REST}</g>`
+      : night(`<g class="dangle">${BAT_REST}</g>`) + day(`<g class="${perk}">${SWALLOW_REST}</g>`)
     const restAt = `translate(${bird.x} ${bird.y}) scale(${bird.looksRight ? restScale : -restScale} ${restScale})`
     let motion: string
     let flyingPose: string
@@ -839,13 +1001,13 @@ function perchMarkup(perch: Perch | undefined, now: number): { flying: string; r
   const n = perch.birds.length
   const label = perch.kind === 'gull'
     ? (n === 1 ? 'une mouette sur le navire' : `${n} mouettes sur le navire`)
-    : (n === 1 ? 'une chauve-souris suspendue au navire' : `${n} chauves-souris suspendues au navire`)
+    : (n === 1 ? 'une chauve-souris suspendue au navire (de jour, une hirondelle)' : `${n} chauves-souris suspendues au navire (de jour, des hirondelles)`)
   return { flying: `<g class="perch">${flyingSvg}</g>`, resting: restingSvg, style, label }
 }
 
 // --- Les effets quand on clique ---
 
-type EffectKind = 'cannon' | 'gust' | 'whale' | 'shower' | 'dolphin' | 'palm' | 'crash' | 'flock' | 'beam'
+type EffectKind = 'cannon' | 'gust' | 'whale' | 'shower' | 'rainbow' | 'dolphin' | 'palm' | 'crash' | 'flock' | 'beam'
 
 // Ce que fait le navire quand on clique dessus : une de ces réactions, tirée au sort.
 const SHIP_KINDS: readonly EffectKind[] = ['cannon', 'gust', 'whale']
@@ -862,7 +1024,7 @@ type Effect = {
 }
 
 const EFFECT_MS: Record<EffectKind, number> = {
-  cannon: 5200, gust: 6600, whale: 9600, shower: 6000, dolphin: 4500, palm: 5000, crash: 3300, flock: 6400, beam: 7000,
+  cannon: 5200, gust: 6600, whale: 9600, shower: 6000, rainbow: 7200, dolphin: 4500, palm: 5000, crash: 3300, flock: 6400, beam: 7000,
 }
 
 // Une animation qui part au début de l'effet, reprise là où elle en est.
@@ -872,11 +1034,11 @@ const anim = (name: string, seconds: number, since: number, extra = 0, easing = 
 // Une gerbe d'eau : des panaches qui montent et retombent, des gouttes et deux ronds qui s'élargissent.
 function splash(x: number, y: number, since: number, delay: number, size = 1): string {
   const jets = SPLASH_JETS.map(([angle, h, w, late]) =>
-    `<g transform="rotate(${angle})"><path d="M${-w} 0 Q${-w * 0.5} ${-h * 0.5} -1 ${(-h * 0.92).toFixed(1)} Q0 ${(-h * 1.05).toFixed(1)} 1 ${(-h * 0.92).toFixed(1)} Q${w * 0.5} ${-h * 0.5} ${w} 0 Z" fill="url(#jet)" opacity="0" style="${anim('jet', 1.3, since, delay + late, 'linear')}"/></g>`)
+    `<g transform="rotate(${angle})"><path d="M${-w} 0 Q${-w * 0.5} ${-h * 0.5} -1 ${(-h * 0.92).toFixed(1)} Q0 ${(-h * 1.05).toFixed(1)} 1 ${(-h * 0.92).toFixed(1)} Q${w * 0.5} ${-h * 0.5} ${w} 0 Z" fill="url(#jet)" stroke="${C.jetEdge}" stroke-width="0.7" opacity="0" style="${anim('jet', 1.3, since, delay + late, 'linear')}"/></g>`)
   const drops = SPLASH_DROPS.map(([, , r], i) =>
-    `<circle r="${r}" fill="#9fb2cf" opacity="0" style="${anim(`drop${i}`, 1 + (i % 3) * 0.15, since, delay + 0.05, 'linear')}"/>`)
+    `<circle r="${r}" fill="${C.drop}" stroke="${C.dropEdge}" stroke-width="0.8" opacity="0" style="${anim(`drop${i}`, 1 + (i % 3) * 0.15, since, delay + 0.05, 'linear')}"/>`)
   const rings = [[24, 0], [34, 0.35]].map(([rx = 24, late = 0]) =>
-    `<ellipse rx="${rx}" ry="${(rx * 0.17).toFixed(1)}" fill="none" stroke="#8ea3c2" stroke-width="1.2" opacity="0" style="${anim('ring', 1.8, since, delay + late, 'linear')}"/>`)
+    `<ellipse rx="${rx}" ry="${(rx * 0.17).toFixed(1)}" fill="none" stroke="${C.foam}" stroke-width="1.2" opacity="0" style="${anim('ring', 1.8, since, delay + late, 'linear')}"/>`)
   return `<g transform="translate(${x} ${y}) scale(${size})">${jets.join('')}${drops.join('')}<g transform="translate(0 2)">${rings.join('')}</g></g>`
 }
 
@@ -891,7 +1053,7 @@ function cloud(name: string, puffs: readonly Puff[], since: number): { svg: stri
   return { svg: svg.join(''), style: style.join('') }
 }
 
-type EffectParts = { shipFx: string; shipSea: string; sky: string; front: string; isle: string; style: string }
+type EffectParts = { shipFx: string; shipSea: string; sky: string; bow: string; front: string; isle: string; style: string }
 
 // Le recul du canon : le navire se cabre un peu, puis se balance de moins en moins.
 const RECOIL_KEYFRAMES = keyframes('recoil', 40, t => {
@@ -919,7 +1081,7 @@ const WHALE_KEYFRAMES = keyframes('swim', 40, t => {
 }) + keyframes('lull', 40, t => `transform: rotate(${(1.9 * Math.sin(t * 6 * Math.PI) * ramp(0, 0.2, t) * (1 - ramp(0.45, 1, t))).toFixed(2)}deg);`)
 
 function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
-  const out: EffectParts = { shipFx: '', shipSea: '', sky: '', front: '', isle: '', style: '' }
+  const out: EffectParts = { shipFx: '', shipSea: '', sky: '', bow: '', front: '', isle: '', style: '' }
   for (const fx of effects) {
     const since = (now - fx.startedAt) / 1000
     if (fx.kind === 'cannon') {
@@ -936,11 +1098,11 @@ function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
         + `<g transform="translate(54 -12) rotate(-8)"><g opacity="0" style="${anim('muzzle', 0.5, since)}">`
         + `<path d="M0 0 Q12 -9 26 -6 L22 -2 L42 0 L22 2 L26 6 Q12 9 0 0 Z" fill="#ffb85c"/><path d="M0 0 Q10 -4 24 0 Q10 4 0 0 Z" fill="#ffe9b8"/></g></g>`
         + smoke.svg
-      // Le boulet, gris clair pour qu'on le voie voler sur le ciel de nuit, et sa traînée : [retard, rayon, opacité].
+      // Le boulet, clair sur le ciel de nuit et sombre sur celui du jour pour qu'on le voie voler, et sa traînée : [retard, rayon, opacité].
       out.shipSea += `<g transform="translate(60 -12)">`
         + [[0.16, 1.4, 0.18], [0.11, 1.9, 0.28], [0.06, 2.4, 0.4]].map(([late = 0, r, opacity]) =>
-          `<g opacity="0" style="${anim('ball', 1.5, since, 0.08 + late, 'linear')}"><circle r="${r}" fill="#8ea3c2" opacity="${opacity}"/></g>`).join('')
-        + `<g opacity="0" style="${anim('ball', 1.5, since, 0.08, 'linear')}"><circle r="8" fill="url(#lamp)" opacity="0.45"/><circle r="3.4" fill="#b8c6dc"/></g></g>`
+          `<g opacity="0" style="${anim('ball', 1.5, since, 0.08 + late, 'linear')}"><circle r="${r}" fill="${C.ballTrail}" opacity="${opacity}"/></g>`).join('')
+        + `<g opacity="0" style="${anim('ball', 1.5, since, 0.08, 'linear')}"><circle r="8" fill="url(#lamp)" opacity="0.45"/><circle r="3.4" fill="${C.ball}"/></g></g>`
         + splash(310, -7, since, 1.55)
     } else if (fx.kind === 'gust') {
       // Coup de vent, de l'arrière : des volutes traversent le ciel, les voiles se gonflent, le pavillon claque,
@@ -958,10 +1120,10 @@ function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
         [-250, -118, 1.1, 0], [-200, -74, 1, 0.35], [-120, -128, 1.2, 0.8], [-260, -40, 0.9, 1],
         [-60, -96, 1, 1.5], [-210, -104, 1.15, 2], [-150, -58, 0.9, 2.5], [-30, -122, 1, 3],
       ].map(([x, y, size = 1, late], i) =>
-        `<g transform="translate(${x} ${y}) scale(${size} ${i % 2 === 0 ? size : -size})"><path d="M0 0 Q50 -9 105 -1 T205 -3 Q232 -5 233 -19 Q232 -30 221 -29 Q212 -27 215 -19" pathLength="100" fill="none" stroke="#7e93b5" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="34 200" opacity="0" style="${anim('breeze', 1.9, since, late, 'ease-in-out')}"/></g>`).join('')
-      out.shipFx += `<g opacity="0" style="${anim('foam', 5.6, since, 0.4, 'ease-in-out')}"><path d="M38 -1 Q47 -11 62 -10 Q56 -7 70 -5 Q62 -3 74 1 Z" fill="#8ea3c2" opacity="0.75"/>`
-        + `<path d="M-50 -3 Q-80 -7 -112 -3 M-56 0 Q-90 -4 -138 0" fill="none" stroke="#8ea3c2" stroke-width="1.3" stroke-linecap="round" opacity="0.6"/></g>`
-        + spray.map((late, i) => `<circle r="1.5" fill="#9fb2cf" opacity="0" style="${anim(`spray${i}`, 0.8, since, late, 'linear')}"/>`).join('')
+        `<g transform="translate(${x} ${y}) scale(${size} ${i % 2 === 0 ? size : -size})"><path d="M0 0 Q50 -9 105 -1 T205 -3 Q232 -5 233 -19 Q232 -30 221 -29 Q212 -27 215 -19" pathLength="100" fill="none" stroke="${C.breeze}" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="34 200" opacity="0" style="${anim('breeze', 1.9, since, late, 'ease-in-out')}"/></g>`).join('')
+      out.shipFx += `<g opacity="0" style="${anim('foam', 5.6, since, 0.4, 'ease-in-out')}"><path d="M38 -1 Q47 -11 62 -10 Q56 -7 70 -5 Q62 -3 74 1 Z" fill="${C.foam}" opacity="0.75"/>`
+        + `<path d="M-50 -3 Q-80 -7 -112 -3 M-56 0 Q-90 -4 -138 0" fill="none" stroke="${C.foam}" stroke-width="1.3" stroke-linecap="round" opacity="0.6"/></g>`
+        + spray.map((late, i) => `<circle r="1.5" fill="${C.drop}" stroke="${C.dropEdge}" stroke-width="0.8" opacity="0" style="${anim(`spray${i}`, 0.8, since, late, 'linear')}"/>`).join('')
     } else if (fx.kind === 'whale') {
       // Une baleine nage dans le sens du navire, souffle, plonge en roulant et lève la queue ; sa vague berce le navire.
       const mist = cloud('mist', [
@@ -974,20 +1136,26 @@ function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
         + drips.map(([x = 0, y = 0], i) => keyframes(`drip${i}`, 8, t => `opacity: ${(t === 0 ? 0 : 0.8 * (1 - t)).toFixed(2)}; transform: translate(${x}px, ${(y + 34 * t * t).toFixed(1)}px);`)).join('')
         + `.kick { ${anim('lull', 7.6, since, 0.6, 'linear')} }\n`
       out.shipSea += `<g transform="translate(205 0)"><clipPath id="whaleclip"><rect x="-240" y="-300" width="480" height="301"/></clipPath><g clip-path="url(#whaleclip)">`
-        + `<g opacity="0" style="${anim('swim', 8.4, since, 0, 'linear')}"><path d="M-98 26 Q-76 2 -54 -9 Q-58 -18 -64 -22 Q-48 -22 -38 -15 Q-4 -31 40 -27 Q78 -22 94 -4 Q101 8 100 26 Z" fill="url(#skin)" stroke="#4a6a96" stroke-width="1.3"/>`
-        + `<path d="M99 6 Q80 9 58 3" fill="none" stroke="#4a6a96" stroke-width="1" opacity="0.7"/><circle cx="60" cy="-4" r="1.6" fill="#8ea3c2"/></g>`
-        + `<g transform="translate(-28 0)"><g opacity="0" style="${anim('fluke', 8.4, since, 0, 'linear')}"><path d="M-7 26 Q-5 0 -3 -16 Q-14 -32 -46 -36 Q-40 -42 -26 -42 Q-8 -40 0 -28 Q8 -40 26 -42 Q40 -42 46 -36 Q14 -32 3 -16 Q5 0 7 26 Z" fill="url(#skin)" stroke="#4a6a96" stroke-width="1.3"/></g></g></g>`
+        + `<g opacity="0" style="${anim('swim', 8.4, since, 0, 'linear')}"><path d="M-98 26 Q-76 2 -54 -9 Q-58 -18 -64 -22 Q-48 -22 -38 -15 Q-4 -31 40 -27 Q78 -22 94 -4 Q101 8 100 26 Z" fill="url(#skin)" stroke="${C.whaleRim}" stroke-width="1.3"/>`
+        + `<path d="M99 6 Q80 9 58 3" fill="none" stroke="${C.whaleRim}" stroke-width="1" opacity="0.7"/><circle cx="60" cy="-4" r="1.6" fill="${C.foam}"/></g>`
+        + `<g transform="translate(-28 0)"><g opacity="0" style="${anim('fluke', 8.4, since, 0, 'linear')}"><path d="M-7 26 Q-5 0 -3 -16 Q-14 -32 -46 -36 Q-40 -42 -26 -42 Q-8 -40 0 -28 Q8 -40 26 -42 Q40 -42 46 -36 Q14 -32 3 -16 Q5 0 7 26 Z" fill="url(#skin)" stroke="${C.whaleRim}" stroke-width="1.3"/></g></g></g>`
         + mist.svg
-        + spout.map((_, i) => `<circle r="1.6" fill="#9fb2cf" opacity="0" style="${anim(`spout${i}`, 1.3, since, 1.75 + i * 0.06, 'linear')}"/>`).join('')
-        + drips.map((_, i) => `<circle r="1.4" fill="#9fb2cf" opacity="0" style="${anim(`drip${i}`, 0.8, since, 5.3 + i * 0.12, 'linear')}"/>`).join('')
+        + spout.map((_, i) => `<circle r="1.6" fill="${C.drop}" stroke="${C.dropEdge}" stroke-width="0.8" opacity="0" style="${anim(`spout${i}`, 1.3, since, 1.75 + i * 0.06, 'linear')}"/>`).join('')
+        + drips.map((_, i) => `<circle r="1.4" fill="${C.drop}" stroke="${C.dropEdge}" stroke-width="0.8" opacity="0" style="${anim(`drip${i}`, 0.8, since, 5.3 + i * 0.12, 'linear')}"/>`).join('')
         + splash(2, -6, since, 7.3, 0.62) + '</g>'
     } else if (fx.kind === 'shower') {
-      // Pluie d'étoiles filantes.
-      fx.seeds.forEach((seed, i) => {
+      // Pluie d'étoiles filantes, la nuit.
+      const streaks = fx.seeds.map((seed, i) => {
         const x = 80 + ((seed * 9973) % 1) * 1200
         const y = 30 + ((seed * 7919) % 1) * 260
-        out.sky += `<line x1="${x.toFixed(0)}" y1="${y.toFixed(0)}" x2="${(x + 90).toFixed(0)}" y2="${(y + 33).toFixed(0)}" stroke="url(#trail)" stroke-width="2" stroke-linecap="round" opacity="0" style="${anim('streak', 1.2, since, i * 0.6 + seed * 0.3, 'linear')}"/>`
+        return `<line x1="${x.toFixed(0)}" y1="${y.toFixed(0)}" x2="${(x + 90).toFixed(0)}" y2="${(y + 33).toFixed(0)}" stroke="url(#trail)" stroke-width="2" stroke-linecap="round" opacity="0" style="${anim('streak', 1.2, since, i * 0.6 + seed * 0.3, 'linear')}"/>`
       })
+      out.sky += night(streaks.join(''))
+    } else if (fx.kind === 'rainbow') {
+      // Un arc-en-ciel apparaît doucement puis s'efface, le jour.
+      const bands = ['#d98b80', '#e3b382', '#e8d79a', '#a6c9a4', '#93b9d3', '#a99fc9'].map((color, i) =>
+        `<circle cx="470" cy="660" r="${500 - i * 11}" stroke="${color}"/>`)
+      out.bow += day(`<g fill="none" stroke-width="11" opacity="0" style="${anim('bow', 7, since, 0, 'ease-in-out')}">${bands.join('')}</g>`)
     } else if (fx.kind === 'dolphin') {
       // Un dauphin saute là où on a cliqué : il sort de l'eau, fait sa cloche et replonge,
       // avec une gerbe là où il perce la surface (ce qui est sous la surface est caché).
@@ -996,13 +1164,13 @@ function effectsMarkup(effects: readonly Effect[], now: number): EffectParts {
         + `<clipPath id="dolphinclip${fx.id}"><rect x="-400" y="-400" width="800" height="408"/></clipPath>`
         + `<g clip-path="url(#dolphinclip${fx.id})">`
         + `<g opacity="0" style="${anim('leap', 2.4, since, 0.1, 'linear')}">`
-        + `<path d="M-36 2 Q-18 -14 10 -12 Q26 -10 38 -1 Q26 3 12 4 Q-8 8 -30 6 L-42 14 L-40 3 L-48 -6 Z M-2 -12 L6 -24 L12 -11 Z" fill="#1a3054" stroke="#5a7aa8" stroke-width="1.2"/>`
+        + `<path d="M-36 2 Q-18 -14 10 -12 Q26 -10 38 -1 Q26 3 12 4 Q-8 8 -30 6 L-42 14 L-40 3 L-48 -6 Z M-2 -12 L6 -24 L12 -11 Z" fill="${C.dolphin}" stroke="${C.dolphinRim}" stroke-width="1.2"/>`
         + `</g></g>${splash(-108, 6, since, 0.25, 0.65)}${splash(108, 6, since, 2.2, 0.75)}</g>`
     } else if (fx.kind === 'palm') {
       // Coup de vent : les palmiers ploient, des traits de vent passent.
       out.style += `.palms { transform-box: fill-box; transform-origin: 50% 100%; ${anim('sway', 5, since, 0, 'ease-in-out')} }\n`
       out.isle += [-70, -45, -95].map((y, i) =>
-        `<line x1="-30" y1="${y}" x2="30" y2="${y}" stroke="#5a6f90" stroke-width="1.5" stroke-linecap="round" opacity="0" style="${anim('wind', 1.5, since, i * 0.5, 'linear')}"/>`).join('')
+        `<line x1="-30" y1="${y}" x2="30" y2="${y}" stroke="${C.gustLine}" stroke-width="1.5" stroke-linecap="round" opacity="0" style="${anim('wind', 1.5, since, i * 0.5, 'linear')}"/>`).join('')
     } else if (fx.kind === 'crash') {
       // Une vague s'écrase sur le rocher.
       out.isle += splash(-60, -6, since, 0, 0.8) + splash(44, -6, since, 0.45, 0.7) + splash(-10, -8, since, 0.9)
@@ -1045,7 +1213,7 @@ function toScene(x: number, y: number, aspect: number): { x: number; y: number }
   return { x: 800 + (x - 0.5) * (aspect / scale), y: 500 + (y - 0.5) * (1 / scale) }
 }
 
-// Où le navire et la lune sont posés selon la forme de la fenêtre (comme les règles @media de la scène).
+// Où le navire et la lune (ou le soleil) sont posés selon la forme de la fenêtre (comme les règles @media de la scène).
 function shipX(aspect: number): number {
   return aspect < 0.6 ? 650 : aspect < 0.9 ? 590 : 430
 }
@@ -1065,6 +1233,7 @@ const LOOPS: readonly (readonly [string, number, number])[] = [
   ['w1', 90, 0], ['w2', 70, 0], ['w3', 55, 0], ['w4', 45, 0],
   ['bob', 18, 0], ['bob2', 14, 1], // aller-retour : deux fois la durée
   ['perkA', 7, 0], ['perkB', 9, 3], ['dangle', 6.8, 0],
+  ['cl1', 420, 0], ['cl2', 300, 0], ['sw1', 2.6, 0], ['sw2', 2.2, 0.5], ['sw3', 3, 1.1],
   ['ship', 9, 0], ['lamp', 10, 0], ['shoot', 28, 6], ['beacon', 6, 0],
   ['flapA', 5.6, 0], ['flapB', 6.2, 2.1], ['flapC', 5.1, 3.7],
   ['bat1', 0.8, 0], ['bat2', 0.72, 0.1], ['bat3', 0.88, 0.3], // aller-retour : deux fois la durée
@@ -1078,13 +1247,13 @@ function resumeStyle(nowSeconds: number): string {
   }).join('\n')
 }
 
+// Pas de teinte pour les panneaux : ils gardent celle de l'app, bleu nuit ou claire selon le mode.
 const LOOK: ThemeSetArgs = {
   colors: theme,
-  overrideColorScheme: 'dark',
-  backdrop: { scene: SCENE_NAME, glass: { blur: 18, tint: '#0a1424', opacity: 0.5 } },
+  backdrop: { scene: SCENE_NAME, glass: { blur: 18, opacity: 0.6 } },
 }
 
-const ALT = 'Un océan de nuit : la lune, des étoiles, des vagues lentes et un petit navire au loin'
+const ALT = 'Un océan calme : la lune et des étoiles la nuit, un soleil voilé et des nuages le jour, des vagues lentes et un petit navire au loin'
 
 export const register: Register = (on, options) => {
   // Minutes en moyenne entre deux îles, et entre deux passages d'oiseaux ; 0 : jamais.
@@ -1183,7 +1352,7 @@ export const register: Register = (on, options) => {
     if (scene?.key !== key) {
       const source = sceneMarkup(`${resumeStyle(now / 1000)}\n${isle.style}\n${sky.style}\n${perched.style}\n${fx.style}`, {
         island: isle.svg,
-        sky: sky.svg + fx.sky,
+        sky: fx.bow + sky.svg + fx.sky,
         shipFx: fx.shipFx,
         shipSea: fx.shipSea,
         perched: perched.resting,
@@ -1254,7 +1423,12 @@ export const register: Register = (on, options) => {
     } else if (hit === 'perch') {
       scarePerch()
     } else if (hit === 'moon') {
+      // Le mod ne sait pas s'il fait jour : il lance les deux, et la scène montre le bon.
+      // Un arc-en-ciel déjà là va jusqu'au bout (le relancer le ferait disparaître d'un coup).
       start('shower')
+      if (!effects.some(f => f.kind === 'rainbow' && now - f.startedAt < f.durationMs)) {
+        start('rainbow')
+      }
     } else if (hit === 'ship') {
       scarePerch()
       // Tant qu'une réaction joue, un nouveau clic sur le navire attend qu'elle finisse

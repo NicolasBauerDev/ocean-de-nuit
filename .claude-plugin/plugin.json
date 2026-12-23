@@ -1,7 +1,7 @@
 {
   "name": "ocean-de-nuit",
-  "version": "0.4.0",
-  "description": "Un océan de nuit animé en arrière-plan des sessions : lune, étoiles, vagues lentes, un petit navire, des îles et des oiseaux qui passent au hasard.",
+  "version": "0.5.0",
+  "description": "Un océan animé en arrière-plan des sessions, de nuit en mode sombre et de jour en mode clair : lune ou soleil, vagues lentes, un petit navire, des îles et des oiseaux qui passent au hasard.",
   "license": "MIT",
   "userConfig": {
     "islandMinutes": {
@@ -13,7 +13,7 @@
     "flyerMinutes": {
       "type": "number",
       "title": "Minutes entre deux vols d'oiseaux",
-      "description": "Temps moyen, en minutes, avant que des mouettes, des chauves-souris ou un albatros traversent le ciel (au hasard autour de cette valeur). 0 : jamais.",
+      "description": "Temps moyen, en minutes, avant que des mouettes, des chauves-souris (des hirondelles le jour) ou un albatros traversent le ciel (au hasard autour de cette valeur). 0 : jamais.",
       "default": 2
     }
   }
