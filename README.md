@@ -8,6 +8,8 @@ Every few minutes you sail past an island drifting in from the right (a palm isl
 
 The scene is clickable (desktop and mobile apps): click the ship for one of its random reactions (a cannon shot, a gust in the sails or a whale surfacing alongside), the moon for a shower of shooting stars (or the sun for a rainbow), the sea for a leaping dolphin, a bird to scare it off (clicking the ship also startles the ones perched on it), and a passing island for its own surprise.
 
+In the desktop app, the ship and the moon (or the sun) stay in the free space on either side of the conversation. Open or close the menu or a side panel and they glide to their new spot; when the margin gets narrow, the ship shrinks to fit. If there is no margin left, they stay behind the text.
+
 ## Settings
 
 | Setting | Default | What it does |
