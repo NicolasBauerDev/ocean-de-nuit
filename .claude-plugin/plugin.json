@@ -1,6 +1,6 @@
 {
   "name": "ocean-de-nuit",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Un océan animé en arrière-plan des sessions, de nuit en mode sombre et de jour en mode clair : lune ou soleil, vagues lentes, un petit navire, des îles et des oiseaux qui passent au hasard.",
   "license": "MIT",
   "userConfig": {

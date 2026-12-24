@@ -87,9 +87,14 @@ const INK = {
   wingFar: ['#34455f', '#8898a5'],
   gull: ['#4a5d7c', '#eef1f1'],
   wingNear: ['#5a6f90', '#b1bec8'],
-  wingTip: ['#222f48', '#4d5a66'],
+  wingTip: ['#2b3a57', '#4d5a66'],
   legs: ['#3f4f6b', '#b08a55'],
-  albatross: ['#4f6385', '#647888'],
+  mantle: ['#54688a', '#a3b1bc'],
+  beak: ['#7f7a74', '#d8a24f'],
+  eye: ['#141e33', '#38434e'],
+  albatross: ['#566a8c', '#f0f1ee'],
+  albaFar: ['#3a4b69', '#7b8a96'],
+  albaNear: ['#455a7c', '#5b6b78'],
   // Effets ; de jour, l'eau projetée est blanche avec un fin contour bleu, pour se voir sur le ciel comme sur la mer
   smoke0: ['#8391ab', '#a3b6c2'],
   smoke1: ['#66748f', '#b1c1cb'],
@@ -121,6 +126,29 @@ const night = (svg: string) => `<g class="night">${svg}</g>`
 const day = (svg: string) => `<g class="day">${svg}</g>`
 
 // --- La scène, construite une seule fois ---
+
+// Le battement d'une aile, en douze poses prises sur une courbe régulière (à vitesse constante entre deux poses).
+// `arm` est la hauteur du bras (1 : levé, négatif : baissé), `hand` celle de la main, toujours un peu en retard.
+type Beat = { arm: number; hand: number }
+const poseAt = (turn: number): Beat => ({
+  arm: 0.19 + 0.81 * Math.cos(turn),
+  hand: 0.17 + 0.55 * Math.cos(turn) + 0.6 * Math.sin(turn),
+})
+const BEAT: readonly Beat[] = Array.from({ length: 12 }, (_, i) => poseAt((2 * Math.PI * (i + 1)) / 12))
+const TOP = poseAt((2 * Math.PI) / 12) // là où un battement commence et finit
+const armMove = (beat: Beat) => `scaleY(${beat.arm.toFixed(2)})`
+const handMove = (beat: Beat, wrist: number) => `translateY(${(-wrist * beat.arm).toFixed(2)}px) scaleY(${beat.hand.toFixed(2)})`
+const GENTLE = 'animation-timing-function: ease-in-out;'
+
+// Les images clés de `count` battements, chacun durant `share` % du cycle. Le dernier finit en douceur : ensuite, on plane.
+function wingbeats(count: number, share: number, move: (beat: Beat) => string): string {
+  const beats = BEAT.map((beat, i) => {
+    const at = Array.from({ length: count }, (_, n) => `${+((n + i / BEAT.length) * share).toFixed(2)}%`)
+    return `${at.join(',')} { transform: ${move(beat)}; }`
+  })
+  const end = [...new Set([`${count * share}%`, '100%'])].join(',')
+  return `${beats.join(' ')} ${end} { transform: ${move(TOP)}; ${GENTLE} }`
+}
 
 // Une vague : une ligne ondulée de 0 à 3200, fermée vers le bas.
 function wave(y: number, amp: number, period: number): string {
@@ -403,13 +431,16 @@ svg { ${inks(1)} }
 }
 .beacon { animation: beacon 3s ease-in-out infinite alternate; }
 @keyframes beacon { from { opacity: 0.35; } to { opacity: 1; } }
-.flapA { animation: cruise 5.6s ease-in-out infinite; }
-.flapB { animation: cruise 6.2s ease-in-out 2.1s infinite; }
-.flapC { animation: cruise 5.1s ease-in-out 3.7s infinite; }
-@keyframes cruise { 0%, 14%, 28%, 42%, 56% { transform: scaleY(1); } 7%, 21%, 35%, 49% { transform: scaleY(-0.65); } 64% { transform: scaleY(0.42); } 92% { transform: scaleY(0.5); } 100% { transform: scaleY(1); } }
-.lift { animation-name: lift; }
+.flapA { animation: cruise 5.6s linear infinite; }
+.flapB { animation: cruise 6.2s linear 2.1s infinite; }
+.flapC { animation: cruise 5.1s linear 3.7s infinite; }
+@keyframes cruise { ${wingbeats(4, 14, armMove)} 66% { transform: scaleY(0.5); ${GENTLE} } 90% { transform: scaleY(0.6); ${GENTLE} } }
+.hand { animation-name: cruisehand; }
+@keyframes cruisehand { ${wingbeats(4, 14, beat => handMove(beat, 11))} 66% { transform: translateY(-5.5px) scaleY(0.14); ${GENTLE} } 90% { transform: translateY(-6.6px) scaleY(0.24); ${GENTLE} } }
+.lift { animation-name: lift; animation-timing-function: ease-in-out; }
 @keyframes lift { 0%, 14%, 28%, 42%, 56% { transform: translateY(1.2px); } 7%, 21%, 35%, 49% { transform: translateY(-1.2px); } 64% { transform: translateY(0px); } 92% { transform: translateY(3px); } 100% { transform: translateY(1.2px); } }
-@keyframes flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-0.65); } }
+@keyframes flap { ${wingbeats(1, 100, armMove)} }
+@keyframes flaphand { ${wingbeats(1, 100, beat => handMove(beat, 11))} }
 .bat1 { animation: batwing 0.4s ease-in-out infinite alternate; }
 .bat2 { animation: batwing 0.36s ease-in-out 0.1s infinite alternate; }
 .bat3 { animation: batwing 0.44s ease-in-out 0.3s infinite alternate; }
@@ -418,14 +449,20 @@ svg { ${inks(1)} }
 @keyframes batlift { from { transform: translateY(1.5px); } to { transform: translateY(-1.5px); } }
 .glideA { animation: glide 3.2s ease-in-out infinite alternate; }
 .glideB { animation: glide 3.8s ease-in-out 1.7s infinite alternate; }
-@keyframes glide { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@keyframes glide { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+.near { animation-name: banknear; }
+@keyframes banknear { from { transform: scaleY(1.12); } to { transform: scaleY(0.72); } }
+.far { animation-name: bankfar; }
+@keyframes bankfar { from { transform: scaleY(1.08); } to { transform: scaleY(0.78); } }
 .flut1 { animation: flut 1.7s ease-in-out infinite alternate; }
 .flut2 { animation: flut 1.3s ease-in-out 0.4s infinite alternate; }
 .flut3 { animation: flut 1.9s ease-in-out 0.8s infinite alternate; }
-.sw1 { animation: swift 2.6s ease-in-out infinite; }
-.sw2 { animation: swift 2.2s ease-in-out 0.5s infinite; }
-.sw3 { animation: swift 3s ease-in-out 1.1s infinite; }
-@keyframes swift { 0%, 16%, 32%, 48%, 100% { transform: scaleY(1); } 8%, 24%, 40% { transform: scaleY(0.3); } 72% { transform: scaleY(0.86); } }
+.sw1 { animation: swift 2.6s linear infinite; }
+.sw2 { animation: swift 2.2s linear 0.5s infinite; }
+.sw3 { animation: swift 3s linear 1.1s infinite; }
+@keyframes swift { ${wingbeats(3, 15, armMove)} 60% { transform: scaleY(0.7); ${GENTLE} } 85% { transform: scaleY(0.75); ${GENTLE} } }
+.dart { animation-name: dart; }
+@keyframes dart { ${wingbeats(3, 15, beat => handMove(beat, 5))} 60% { transform: translateY(-3.5px) scaleY(0.4); ${GENTLE} } 85% { transform: translateY(-3.8px) scaleY(0.45); ${GENTLE} } }
 @keyframes bow { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 0.38; } }
 @keyframes flut { from { transform: translate(-6px, -5px); } to { transform: translate(5px, 6px); } }
 .kick { transform-origin: 0px 0px; }
@@ -607,13 +644,22 @@ function islandMarkup(island: Island | undefined, now: number, fx = ''): { svg: 
 // --- Les oiseaux et autres animaux qui volent ---
 
 // Chaque dessin regarde vers la droite, centré sur (0, 0).
-// La mouette, de profil : seules les ailes battent (autour de l'épaule), le corps monte et descend à peine.
-// L'aile du fond est plus sombre que celle de devant.
+// Une aile en deux morceaux, comme une vraie : le bras tourne à l'épaule, et la main (la moitié du bout) au poignet,
+// avec un peu de retard. Vue de profil, une aile qui bat s'aplatit puis passe de l'autre côté du corps.
+// `at` place l'épaule ; le poignet est à `wrist` au-dessus, et la main est dessinée depuis là.
+const WING = (at: string, beat: string, hand: string, arm: string, fingers: string) =>
+  `<g transform="${at}"><g class="${beat}">${arm}</g><g class="${beat} ${hand}">${fingers}</g></g>`
+
+// La mouette, de profil : la tête et le ventre clairs, le dos gris, le bout des ailes sombre.
+const GULL_ARM = 'M5 0.5 Q9 -5 7.5 -11.5 L-1 -11 Q-3.6 -5 -6.5 0.5 Q-1 3 5 0.5 Z'
+const GULL_HAND = 'M7.8 1 Q6.6 -9.5 -14 -19 Q-5 -8 -1.4 1 Z'
 const GULL = (x: number, y: number, flap: string) =>
   `<g transform="translate(${x} ${y})"><g class="${flap} lift">`
-  + `<g transform="translate(5 -2)"><path class="${flap}" d="M3 0 Q5 -9 -1 -19 Q-5 -10 -4 0 Z" fill="${C.wingFar}"/></g>`
-  + `<path d="M-16 1.5 L-9 -0.5 Q0 -4.5 8 -3.4 Q11 -5 13.6 -3 L17 -1.6 L13.4 -1 Q9 3 0 3 Q-6 3 -10 1.6 L-16 3.4 Z" fill="${C.gull}"/>`
-  + `<g transform="translate(2 -1.5)"><g class="${flap}"><path d="M5 0 Q3 -11 -9 -21 Q-9 -10 -6 0 Z" fill="${C.wingNear}"/><path d="M-9 -21 L-3.4 -15.6 L-8.9 -14 Z" fill="${C.wingTip}"/></g></g>`
+  + WING('translate(4.4 -2.2) rotate(6) scale(0.94)', flap, 'hand', `<path d="${GULL_ARM}" fill="${C.wingFar}"/>`, `<path d="${GULL_HAND}" fill="${C.wingFar}"/>`)
+  + `<path d="M-21 -1.4 L-11 -1.6 Q-2 -4.8 8 -3.8 Q10 -5.4 12.6 -4.9 Q15 -4.3 15.4 -2.6 Q13.6 0.4 9 1.8 Q1 4 -9 1.2 L-20 2.6 L-19 0.6 Z" fill="${C.gull}"/>`
+  + `<path d="M-13 -1.4 Q-3 -4.8 8 -3.8 Q4 -0.6 -4 -0.6 Z" fill="${C.mantle}"/>`
+  + `<path d="M15 -3.8 L19.6 -2.2 L15 -1.6 Z" fill="${C.beak}"/><circle cx="12.7" cy="-3.3" r="0.65" fill="${C.eye}"/>`
+  + WING('translate(2 -2)', flap, 'hand', `<path d="${GULL_ARM}" fill="${C.wingNear}"/>`, `<path d="${GULL_HAND}" fill="${C.wingNear}"/><path d="M-14 -19 Q-4.4 -14.6 0.6 -10.4 L-5 -8.4 Q-8.6 -13.4 -14 -19 Z" fill="${C.wingTip}"/>`)
   + `</g></g>`
 
 // La chauve-souris, de face : un corps à deux oreilles, et deux ailes découpées qui pivotent à l'épaule.
@@ -626,15 +672,30 @@ const BAT = (x: number, y: number, flutter: string) => {
     + `</g></g></g>`
 }
 
-// L'hirondelle prend la place de la chauve-souris quand il fait jour : une queue fourchue, des ailes en faucille.
-const SWALLOW = (x: number, y: number, flutter: string) =>
-  `<g transform="translate(${x} ${y}) rotate(-8) scale(0.85 0.61)"><g class="${flutter}" fill="#4c6072">`
-  + `<path class="${flutter.replace('flut', 'sw')}" d="M6 -3 Q0 -17 -20 -25 Q-11 -12 -8 0 Q-11 12 -20 25 Q0 17 6 3 Z"/>`
-  + `<path d="M20 0 Q14 -4 6 -4 Q-1 -4.6 -8 -3 Q-18 -4 -34 -9 L-19 0 L-34 9 Q-18 4 -8 3 Q-1 4.6 6 4 Q14 4 20 0 Z"/></g></g>`
+// L'hirondelle prend la place de la chauve-souris quand il fait jour : de profil, un dos bleu, un ventre crème,
+// la gorge rousse, deux longs filets à la queue et des ailes en faucille.
+const SWALLOW_ARM = 'M4.6 0.6 Q7.5 -2 6.2 -5.5 L-2.5 -5 Q-4 -2 -5.5 0.6 Q-0.5 2.4 4.6 0.6 Z'
+const SWALLOW_HAND = 'M6.4 0.8 Q4 -11 -18 -21 Q-5 -8.5 -2.8 0.8 Z'
+const SWALLOW = (x: number, y: number, flutter: string) => {
+  const beat = flutter.replace('flut', 'sw')
+  const wing = (at: string, color: string) =>
+    WING(at, beat, 'dart', `<path d="${SWALLOW_ARM}" fill="${color}"/>`, `<path d="${SWALLOW_HAND}" fill="${color}"/>`)
+  return `<g transform="translate(${x} ${y}) rotate(-6)"><g class="${flutter}">${wing('translate(5.5 -1.8) rotate(8) scale(0.9)', '#6f8293')}`
+    + `<path d="M14 -2.4 Q12 -5 8.6 -4.8 Q0 -5 -10 -1.6 L-31 -5 L-15 0.2 L-29 5 L-9 1.6 Q2 3.6 9 1.4 Q12.4 0 14 -2.4 Z" fill="#4c6072"/>`
+    + `<path d="M12.4 -0.9 Q5 -0.4 -10 1 Q2 4.4 9 1.8 Q11.4 0.8 12.4 -0.9 Z" fill="#e9e2d3"/><path d="M14 -2.2 L17 -1.4 L13 -0.4 Q11 1.4 8.6 1.6 Q8.8 -1.4 14 -2.2 Z" fill="#b9705c"/>`
+    + `${wing('translate(1.5 -1.5)', '#566b7d')}</g></g>`
+}
 
-// L'albatros plane : il penche doucement d'un côté puis de l'autre, sans battre des ailes.
+// L'albatros plane, incliné, sans battre des ailes : une aile vers nous, l'autre au loin, qui montent
+// et descendent chacune à son tour quand il se penche.
 const ALBATROSS = (x: number, y: number, glide: string) =>
-  `<g transform="translate(${x} ${y})"><g class="${glide}"><path d="M-34 4 Q-18 -6 -4 -1 L0 -3 L4 -1 Q18 -6 34 4 Q18 -1 4 3 L0 5 L-4 3 Q-18 -1 -34 4 Z" fill="${C.albatross}"/></g></g>`
+  `<g transform="translate(${x} ${y})"><g class="${glide}">`
+  + `<g transform="translate(0 -2)"><path class="${glide} far" d="M8 0 Q15 -7.4 23.4 -11.4 Q32 -17.4 37 -27 Q28 -18.6 17 -13 Q7 -8 0 0 Z" fill="${C.albaFar}"/></g>`
+  + `<path d="M-22 -0.4 L-13 -2.6 Q-3 -6 9 -4.8 Q12 -7 15.6 -6 Q18.4 -5 18.6 -2.8 Q15.6 0.8 9 2.6 Q-1 5 -11 1.8 L-22 2.4 Z" fill="${C.albatross}"/>`
+  + `<path d="M-22 1 L-12 0.4 Q0 2.6 9 0.6 Q15 -0.8 18.6 -2.8 Q15.6 0.8 9 2.6 Q-1 5 -11 1.8 L-22 2.4 Z" fill="${C.mantle}"/>`
+  + `<path d="M18 -4.6 L24.6 -3.4 Q26 -2.6 25 -1 L23.6 -1.8 L18 -1.6 Z" fill="${C.beak}"/><circle cx="15.6" cy="-3.9" r="0.8" fill="${C.eye}"/>`
+  + `<g transform="translate(0 -1)"><path class="${glide} near" d="M7.6 -0.6 Q4 5.4 -5 10.6 Q-18 19 -43 24 Q-26 15.6 -14.4 8.4 Q-8.6 4.4 -5 -0.8 Q1 -3 7.6 -0.6 Z" fill="${C.albaNear}"/></g>`
+  + `</g></g>`
 
 // Une espèce : son dessin, le nombre d'individus possible, sa hauteur de vol et sa vitesse.
 type Species = {
@@ -652,7 +713,7 @@ type Species = {
 const SPECIES: readonly Species[] = [
   {
     plural: 'mouettes', draw: GULL, anims: ['flapA', 'flapB', 'flapC'],
-    counts: [1, 1, 1, 2, 2, 3, 4, 5, 6, 7], low: false, secondsMin: 24, secondsMax: 38, width: 34, height: 30,
+    counts: [1, 1, 1, 2, 2, 3, 4, 5, 6, 7], low: false, secondsMin: 24, secondsMax: 38, width: 40, height: 36,
   },
   {
     plural: 'chauves-souris', // de jour, des hirondelles
@@ -661,7 +722,7 @@ const SPECIES: readonly Species[] = [
   },
   {
     plural: 'albatros', draw: ALBATROSS, anims: ['glideA', 'glideB'],
-    counts: [1, 1, 1, 2], low: false, secondsMin: 32, secondsMax: 44, width: 70, height: 18,
+    counts: [1, 1, 1, 2], low: false, secondsMin: 32, secondsMax: 44, width: 82, height: 54,
   },
 ]
 
@@ -698,7 +759,7 @@ function formation(species: Species, count: number): Member[] {
     if (species.plural === 'mouettes' && count >= 4) {
       const rank = Math.ceil(i / 2)
       const side = i % 2 === 0 ? 1 : -1
-      members.push({ x: -36 * rank + random() * 6, y: i === 0 ? 0 : side * 17 * rank + random() * 4, anim })
+      members.push({ x: -42 * rank + random() * 6, y: i === 0 ? 0 : side * 20 * rank + random() * 4, anim })
     } else {
       // Chacun à sa place, sans se chevaucher : on retire au sort jusqu'à trouver un trou.
       let spot = { x: 0, y: 0 }
@@ -765,8 +826,8 @@ function flyerPosition(flyer: Flyer | undefined, now: number): { x: number; y: n
 // Des mouettes pressées (fuite, envol) : elles battent des ailes sans s'arrêter pour planer.
 function hurry(scope: string, delay: number): string {
   return [['flapA', 0.36], ['flapB', 0.4], ['flapC', 0.34]]
-    .map(([cls, seconds]) => `${scope} .${cls} { animation: flap ${seconds}s ease-in-out ${delay.toFixed(2)}s infinite; }`)
-    .join('\n') + `\n${scope} .lift { animation: none; }`
+    .map(([cls, seconds]) => `${scope} .${cls} { animation: flap ${seconds}s linear ${delay.toFixed(2)}s infinite; }`)
+    .join('\n') + `\n${scope} .hand { animation-name: flaphand; }\n${scope} .lift { animation: none; }`
 }
 
 // Le vol d'un bord à l'autre, en ondulant un peu ; ou la fuite, après un clic ; rien s'il est passé.
@@ -828,7 +889,8 @@ ${loop}
 ${hurry('.fly', since)}
 .fly .bat1, .fly .bat2, .fly .bat3 { animation: batwing 0.18s ease-in-out ${since.toFixed(2)}s infinite alternate; }
 .fly .batlift { animation-name: batlift; }
-.fly .sw1, .fly .sw2, .fly .sw3 { animation: swift 1.1s ease-in-out ${since.toFixed(2)}s infinite; }`
+.fly .sw1, .fly .sw2, .fly .sw3 { animation: swift 1.1s linear ${since.toFixed(2)}s infinite; }
+.fly .dart { animation-name: dart; }`
   }
   return { svg: `<g class="fly">${art}</g>`, style }
 }
@@ -839,7 +901,8 @@ ${hurry('.fly', since)}
 // Au repos, les pattes sur (0, 0) : la mouette, ailes repliées, regarde vers la droite ; la chauve-souris pend en dessous.
 const GULL_REST = `<path d="M-1 -5 L-1 0 M3 -5 L3 0" stroke="${C.legs}" stroke-width="1.2"/>
 <path d="M-15 -3 L-9 -7 Q-3 -13.5 4 -14 Q6 -19 10 -18 L15 -16 L11 -14.6 Q10.5 -7 4 -4.4 Q-4 -2.6 -9 -4.4 Z" fill="${C.gull}"/>
-<path d="M-17 -4.6 Q-7 -12.6 4 -12 Q3 -6.4 -5 -5.6 Z" fill="${C.wingNear}"/><path d="M-17 -4.6 Q-13 -8 -9 -9.8 L-8 -5.4 Z" fill="${C.wingTip}"/>`
+<path d="M-17 -4.6 Q-7 -12.6 4 -12 Q3 -6.4 -5 -5.6 Z" fill="${C.wingNear}"/><path d="M-17 -4.6 Q-13 -8 -9 -9.8 L-8 -5.4 Z" fill="${C.wingTip}"/>
+<path d="M10.4 -17.8 L16 -15.8 L11 -14.8 Z" fill="${C.beak}"/><circle cx="8.8" cy="-16.4" r="0.7" fill="${C.eye}"/>`
 const BAT_REST = `<g transform="scale(1.35)" fill="#04080f"><path d="M-1.4 0 L1.4 0 Q7.4 2.5 6.6 8.5 L5.2 14.5 L3.2 11.6 L0 13 L-3.2 11.6 L-5.2 14.5 L-6.6 8.5 Q-7.4 2.5 -1.4 0 Z"/>
 <circle cy="14.2" r="2.7"/><path d="M-2.6 14.4 L-3.9 19.6 L-0.6 16.6 Z M2.6 14.4 L3.9 19.6 L0.6 16.6 Z"/><path d="M0.6 1 Q2.6 6.5 -1 12.4" fill="none" stroke="#1a3054" stroke-width="0.7"/></g>`
 
@@ -1600,11 +1663,11 @@ export const register: Register = (on, options) => {
       effects = effects.filter(fx => now - fx.startedAt < fx.durationMs)
       const place = e.surface === 'desktop' ? room : undefined
       const free = place === undefined ? undefined : spotFor(place, takenIn(place)[0] ?? MENU_CLOSED).free
-      const fx = effectsMarkup(effects, now, free)
-      const isle = islandMarkup(island, now, fx.isle)
       const sky = flyerMarkup(flyer, now)
       const perched = perchMarkup(perch, now)
-      const styled = (voyage: Sail | undefined) => {
+      const styled = (voyage: Sail | undefined, playing: readonly Effect[]) => {
+        const fx = effectsMarkup(playing, now, free)
+        const isle = islandMarkup(island, now, fx.isle)
         const placed = placeStyle(place, voyage, now, fx.bow !== '' || fx.sky !== '')
         return sceneMarkup(`${resumeStyle(now / 1000)}\n${isle.style}\n${sky.style}\n${perched.style}\n${fx.style}\n${placed}`, {
           island: isle.svg,
@@ -1617,9 +1680,11 @@ export const register: Register = (on, options) => {
         })
       }
       // Tout à la fois (île, oiseaux, effets, voyage) peut dépasser ce que l'app accepte :
-      // dans ce cas très rare, le navire va à sa nouvelle place sans voyager.
-      const full = styled(sail)
-      const source = full.length <= MAX_SOURCE ? full : styled(undefined)
+      // dans ce cas très rare, le navire va à sa nouvelle place sans voyager, puis les plus vieux effets s'effacent.
+      let source = styled(sail, effects)
+      for (let dropped = 0; source.length > MAX_SOURCE && dropped <= effects.length; dropped++) {
+        source = styled(undefined, effects.slice(dropped))
+      }
       scene = { version, source }
       shown.set(drawing, scene)
       if (laggedVersion !== version) {
